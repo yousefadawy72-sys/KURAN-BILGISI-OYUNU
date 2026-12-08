@@ -1,0 +1,2692 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Kur'an-ı Kerim Zindan Macerası | 8. Sınıf 16-Bit Retro Oyun</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Pixelify+Sans:wght@400;600;700&family=Press+Start+2P&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --bg-dark: #0b0d17;
+      --panel-bg: rgba(14, 18, 32, 0.93);
+      --panel-border: #d4a853;
+      --accent-gold: #ffd166;
+      --accent-green: #4ade80;
+      --accent-red: #f87171;
+      --text-light: #f8fafc;
+    }
+
+    * {
+      box-sizing: border-box;
+      user-select: none;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      background-color: var(--bg-dark);
+      color: var(--text-light);
+      font-family: 'Pixelify Sans', sans-serif;
+    }
+
+    #game-wrapper {
+      position: relative;
+      width: 100vw;
+      height: 100vh;
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+      background: #090b14;
+    }
+
+    @keyframes screenShake {
+      0%, 100% { transform: translate(0, 0); }
+      15% { transform: translate(-8px, -4px); }
+      30% { transform: translate(8px, 4px); }
+      45% { transform: translate(-6px, 3px); }
+      60% { transform: translate(6px, -3px); }
+      75% { transform: translate(-3px, 2px); }
+    }
+    .shake {
+      animation: screenShake 0.45s ease-in-out;
+    }
+
+    #game-canvas {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      display: block;
+      image-rendering: pixelated;
+      image-rendering: crisp-edges;
+      z-index: 1;
+    }
+
+    /* Üst HUD Barı */
+    #hud {
+      position: relative;
+      z-index: 10;
+      display: none;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      padding: 10px 14px;
+      background: linear-gradient(180deg, rgba(8, 10, 20, 0.92) 0%, rgba(8, 10, 20, 0.55) 100%);
+      border-bottom: 3px solid rgba(212, 168, 83, 0.45);
+      flex-wrap: wrap;
+    }
+
+    .hud-left, .hud-center, .hud-right {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    #hearts-container {
+      display: flex;
+      gap: 5px;
+      align-items: center;
+      background: rgba(0, 0, 0, 0.5);
+      padding: 5px 8px;
+      border: 2px solid #475569;
+      border-radius: 8px;
+    }
+
+    .pixel-heart {
+      width: 22px;
+      height: 20px;
+      transition: transform 0.25s, opacity 0.25s;
+    }
+    .pixel-heart.lost {
+      opacity: 0.22;
+      filter: grayscale(1);
+      transform: scale(0.85);
+    }
+
+    #level-badge {
+      background: rgba(15, 20, 38, 0.88);
+      border: 2px solid var(--panel-border);
+      border-radius: 8px;
+      padding: 5px 10px;
+      font-size: 0.95rem;
+      font-weight: 700;
+      color: var(--accent-gold);
+      white-space: nowrap;
+      text-shadow: 1px 1px 0 #000;
+    }
+
+    .timer-box {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      min-width: 150px;
+    }
+
+    #timer-text {
+      font-family: 'Press Start 2P', monospace;
+      font-size: 0.82rem;
+      color: #fff;
+      margin-bottom: 4px;
+      text-shadow: 2px 2px 0 #000;
+    }
+
+    .timer-bar-bg {
+      width: 150px;
+      height: 12px;
+      background: #1e293b;
+      border: 2px solid #64748b;
+      border-radius: 6px;
+      overflow: hidden;
+    }
+
+    #timer-bar-fill {
+      width: 100%;
+      height: 100%;
+      background: linear-gradient(90deg, #22c55e, #86efac);
+      transition: width 0.2s linear, background-color 0.2s;
+    }
+
+    @keyframes pulseUrgent {
+      0%, 100% { transform: scale(1); }
+      50% { transform: scale(1.12); }
+    }
+    .timer-urgent #timer-text {
+      color: #f87171;
+      animation: pulseUrgent 0.45s infinite;
+    }
+    .timer-urgent #timer-bar-fill {
+      background: linear-gradient(90deg, #dc2626, #f87171);
+    }
+
+    .retro-btn {
+      font-family: 'Pixelify Sans', sans-serif;
+      font-weight: 700;
+      font-size: 0.95rem;
+      color: #fff;
+      background: linear-gradient(180deg, #3b4b75 0%, #243052 100%);
+      border: 3px solid #cbd5e1;
+      border-radius: 10px;
+      padding: 7px 12px;
+      cursor: pointer;
+      box-shadow: 0 4px 0 #0f172a;
+      transition: transform 0.1s, box-shadow 0.1s, filter 0.15s;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+    }
+    .retro-btn:hover { filter: brightness(1.15); }
+    .retro-btn:active {
+      transform: translateY(3px);
+      box-shadow: 0 1px 0 #0f172a;
+    }
+
+    .btn-hint {
+      background: linear-gradient(180deg, #d97706 0%, #92400e 100%);
+      border-color: #fde68a;
+    }
+
+    .btn-prev {
+      background: linear-gradient(180deg, #475569 0%, #334155 100%);
+      border-color: #cbd5e1;
+    }
+    .btn-prev:disabled {
+      opacity: 0.42;
+      cursor: not-allowed;
+      filter: none;
+      transform: none;
+    }
+
+    .btn-pause {
+      background: linear-gradient(180deg, #0284c7 0%, #0369a1 100%);
+      border-color: #bae6fd;
+    }
+
+    /* Sade, Abartısız Retro Başlat Butonu (Alt Konum) */
+    #start-btn-container {
+      display: none;
+      text-align: center;
+      padding: 6px 0 12px 0;
+    }
+
+    .btn-start-clean {
+      font-family: 'Press Start 2P', monospace;
+      font-size: clamp(0.9rem, 2.2vw, 1.15rem);
+      letter-spacing: 1.5px;
+      padding: 15px 34px;
+      color: #fffbeb;
+      text-shadow: 2px 2px 0 #78350f;
+      background: linear-gradient(180deg, #f59e0b 0%, #b45309 100%);
+      border: 3px solid #fde68a;
+      border-radius: 12px;
+      cursor: pointer;
+      box-shadow: 0 5px 0 #451a03, 0 8px 20px rgba(0, 0, 0, 0.45);
+      transition: transform 0.12s ease, box-shadow 0.12s ease, filter 0.15s ease;
+      display: inline-flex;
+      align-items: center;
+      gap: 10px;
+    }
+    .btn-start-clean:hover {
+      filter: brightness(1.1);
+      transform: translateY(-2px);
+    }
+    .btn-start-clean:active {
+      transform: translateY(3px);
+      box-shadow: 0 2px 0 #451a03;
+    }
+
+    /* Seviye Atlama Bandı */
+    #level-banner {
+      position: fixed;
+      top: 46%;
+      left: 50%;
+      transform: translate(-50%, -50%) scale(0.82);
+      z-index: 25;
+      background: linear-gradient(90deg, rgba(10,14,28,0.92), rgba(26,34,58,0.97), rgba(10,14,28,0.92));
+      border-top: 4px solid var(--accent-gold);
+      border-bottom: 4px solid var(--accent-gold);
+      padding: 20px 32px;
+      text-align: center;
+      opacity: 0;
+      pointer-events: none;
+      transition: all 0.35s ease;
+      width: 100%;
+    }
+    #level-banner.show {
+      opacity: 1;
+      transform: translate(-50%, -50%) scale(1);
+    }
+    #level-banner h2 {
+      font-family: 'Press Start 2P', monospace;
+      font-size: clamp(0.95rem, 2.8vw, 1.65rem);
+      color: var(--accent-gold);
+      margin: 0 0 8px 0;
+      text-shadow: 3px 3px 0 #000;
+    }
+    #level-banner p {
+      margin: 0;
+      font-size: 1.15rem;
+      color: #e2e8f0;
+    }
+
+    /* Retro Piksel Düşünce Balonu (Karakterin Başının Üstünde) */
+    #thought-bubble {
+      position: fixed;
+      z-index: 22;
+      display: none;
+      max-width: min(370px, 86vw);
+      min-width: 220px;
+      background: #fffdf5;
+      color: #1e293b;
+      border: 4px solid #1e1b4b;
+      border-radius: 20px;
+      padding: 13px 16px 10px 16px;
+      box-shadow: 0 7px 0 rgba(15, 23, 42, 0.48), inset 0 0 0 3px #fef3c7;
+      cursor: pointer;
+      transform: translate(-50%, -100%);
+    }
+
+    #thought-bubble::before,
+    #thought-bubble::after {
+      content: "";
+      position: absolute;
+      background: #fffdf5;
+      border: 3px solid #1e1b4b;
+      border-radius: 50%;
+      left: var(--tail-x, 50%);
+      transform: translateX(-50%);
+      pointer-events: none;
+    }
+
+    /* Büyük düşünce baloncuğu (O) */
+    #thought-bubble::before {
+      width: 16px;
+      height: 16px;
+      bottom: -15px;
+      box-shadow: 0 2px 0 rgba(15, 23, 42, 0.35);
+    }
+
+    /* Küçük düşünce baloncuğu (o) */
+    #thought-bubble::after {
+      width: 10px;
+      height: 10px;
+      bottom: -27px;
+      left: calc(var(--tail-x, 50%) - 6px);
+      box-shadow: 0 2px 0 rgba(15, 23, 42, 0.35);
+    }
+
+    #dialogue-text {
+      font-size: clamp(0.95rem, 2vw, 1.1rem);
+      font-weight: 600;
+      line-height: 1.4;
+      color: #0f172a;
+      margin: 0;
+      min-height: 28px;
+    }
+
+    .bubble-footer {
+      display: flex;
+      justify-content: flex-end;
+      align-items: center;
+      gap: 6px;
+      margin-top: 6px;
+      font-size: 0.78rem;
+      font-weight: 700;
+      color: #b45309;
+    }
+
+    @keyframes bounceArrow {
+      0%, 100% { transform: translateY(0); }
+      50% { transform: translateY(3px); }
+    }
+
+    .bubble-arrow {
+      display: inline-block;
+      animation: bounceArrow 0.7s infinite ease-in-out;
+    }
+
+    /* Alt Panel: Soru Kutusu ve Başlat Butonu (Ekranın En Altına Sabit) */
+    #bottom-ui {
+      position: fixed;
+      bottom: 12px;
+      left: 50%;
+      transform: translateX(-50%);
+      z-index: 12;
+      width: calc(100% - 24px);
+      max-width: 960px;
+      margin: 0;
+      padding: 0;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    #question-panel {
+      display: none;
+      background: var(--panel-bg);
+      border: 4px solid #94a3b8;
+      border-radius: 14px;
+      padding: 12px 16px;
+      box-shadow: 0 10px 30px rgba(0, 0, 0, 0.75);
+      backdrop-filter: blur(4px);
+    }
+
+    #question-text {
+      font-size: clamp(0.95rem, 2vw, 1.14rem);
+      font-weight: 600;
+      line-height: 1.38;
+      margin: 0 0 10px 0;
+      color: #fff;
+    }
+
+    .options-grid {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 8px;
+    }
+
+    .option-btn {
+      font-family: 'Pixelify Sans', sans-serif;
+      font-size: clamp(0.88rem, 1.8vw, 1.02rem);
+      text-align: left;
+      padding: 10px 12px;
+      background: linear-gradient(180deg, #1e293b 0%, #0f172a 100%);
+      color: #f1f5f9;
+      border: 3px solid #475569;
+      border-radius: 10px;
+      cursor: pointer;
+      transition: all 0.15s ease;
+      display: flex;
+      align-items: flex-start;
+      gap: 8px;
+      line-height: 1.3;
+    }
+
+    .option-btn:hover:not(:disabled) {
+      border-color: var(--accent-gold);
+      background: linear-gradient(180deg, #334155 0%, #1e293b 100%);
+      transform: translateY(-2px);
+    }
+
+    .option-btn.correct {
+      background: linear-gradient(180deg, #15803d 0%, #14532d 100%);
+      border-color: #86efac;
+      color: #fff;
+    }
+
+    .option-btn.wrong {
+      background: linear-gradient(180deg, #b91c1c 0%, #7f1d1d 100%);
+      border-color: #fca5a5;
+      color: #fff;
+    }
+
+    .option-letter {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      min-width: 24px;
+      height: 24px;
+      background: rgba(255, 255, 255, 0.12);
+      border: 2px solid rgba(255, 255, 255, 0.28);
+      border-radius: 6px;
+      font-weight: 700;
+      color: var(--accent-gold);
+      flex-shrink: 0;
+    }
+
+    /* İpucu ve Duraklatma Modalları */
+    #hint-modal,
+    #pause-modal {
+      position: fixed;
+      inset: 0;
+      z-index: 30;
+      background: rgba(0, 0, 0, 0.75);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+    }
+
+    .pause-card {
+      background: linear-gradient(180deg, #1e293b 0%, #0f172a 100%);
+      color: #f8fafc;
+      border: 4px solid var(--panel-border);
+      border-radius: 16px;
+      max-width: 420px;
+      width: 100%;
+      padding: 24px 26px;
+      box-shadow: 0 15px 40px rgba(0, 0, 0, 0.85);
+      text-align: center;
+    }
+
+    .pause-card h3 {
+      font-family: 'Press Start 2P', monospace;
+      font-size: 1rem;
+      color: var(--accent-gold);
+      margin: 0 0 12px 0;
+      text-shadow: 2px 2px 0 #000;
+    }
+
+    .pause-card p {
+      font-size: 1.05rem;
+      color: #cbd5e1;
+      margin: 0 0 20px 0;
+      line-height: 1.45;
+    }
+
+    .pause-actions {
+      display: flex;
+      justify-content: center;
+      gap: 12px;
+      flex-wrap: wrap;
+    }
+
+    .parchment-card {
+      background: linear-gradient(180deg, #fef3c7 0%, #fde68a 100%);
+      color: #451a03;
+      border: 5px solid #92400e;
+      border-radius: 16px;
+      max-width: 560px;
+      width: 100%;
+      padding: 20px 24px;
+      box-shadow: 0 15px 40px rgba(0, 0, 0, 0.8);
+      text-align: center;
+    }
+
+    .parchment-card h3 {
+      font-family: 'Press Start 2P', monospace;
+      font-size: 0.92rem;
+      color: #78350f;
+      margin: 0 0 14px 0;
+    }
+
+    #hint-text {
+      font-size: 1.12rem;
+      line-height: 1.5;
+      font-weight: 600;
+      margin: 0 0 18px 0;
+      background: rgba(255, 255, 255, 0.6);
+      padding: 14px;
+      border-radius: 10px;
+      border: 2px dashed #b45309;
+    }
+
+    /* Bitiş Başlık Katmanı */
+    #end-title-overlay {
+      position: fixed;
+      top: 7%;
+      left: 50%;
+      transform: translateX(-50%);
+      z-index: 15;
+      text-align: center;
+      display: none;
+      width: 92%;
+      pointer-events: none;
+    }
+
+    #end-title-text {
+      font-family: 'Press Start 2P', monospace;
+      font-size: clamp(1.5rem, 5vw, 3.2rem);
+      margin: 0 0 10px 0;
+      text-shadow: 4px 4px 0 #000;
+    }
+
+    @keyframes glowPulse {
+      0%, 100% { filter: drop-shadow(0 0 8px rgba(253, 224, 71, 0.55)); }
+      50% { filter: drop-shadow(0 0 18px rgba(253, 224, 71, 0.95)); }
+    }
+
+    .title-lose { color: #f87171; }
+    .title-win { color: #fde047; animation: glowPulse 1.6s infinite; }
+
+    #end-subtitle {
+      font-size: 1.15rem;
+      color: #fff;
+      text-shadow: 2px 2px 0 #000;
+      margin: 0;
+    }
+
+    @media (max-width: 720px) {
+      .options-grid { grid-template-columns: 1fr; }
+      #hud { padding: 8px 10px; gap: 6px; }
+      .timer-bar-bg { width: 108px; }
+      .timer-box { min-width: 108px; }
+      .retro-btn { font-size: 0.82rem; padding: 6px 9px; }
+      .btn-start-clean { padding: 13px 24px; }
+    }
+  </style>
+</head>
+<body>
+  <div id="game-wrapper">
+    <!-- 16-Bit Piksel Sanat Sahnesi -->
+    <canvas id="game-canvas"></canvas>
+
+    <!-- Üst HUD -->
+    <header id="hud">
+      <div class="hud-left">
+        <div id="hearts-container" title="Kalan Can Hakkı"></div>
+        <div id="level-badge">Seviye 1 • Oda 1/5</div>
+      </div>
+
+      <div class="hud-center">
+        <div class="timer-box" id="timer-box">
+          <div id="timer-text">15 sn</div>
+          <div class="timer-bar-bg">
+            <div id="timer-bar-fill"></div>
+          </div>
+        </div>
+      </div>
+
+      <div class="hud-right">
+        <button class="retro-btn btn-prev" id="btn-prev" title="Önceki Soruya Dön">⬅ Önceki</button>
+        <button class="retro-btn btn-pause" id="btn-pause" title="Oyunu Durdur">⏸ Durdur</button>
+        <button class="retro-btn btn-hint" id="btn-hint" title="İpucu">💡 İpucu</button>
+        <button class="retro-btn" id="btn-sound" title="Sesi Aç/Kapat">🔊 Ses</button>
+        <button class="retro-btn" id="btn-music" title="Kendi Müziğini Yükle">🎵 Müzik</button>
+        <input type="file" id="music-file-input" accept="audio/*" style="display:none;" />
+      </div>
+    </header>
+
+    <!-- Kazanma / Kaybetme Büyük Retro Başlık -->
+    <div id="end-title-overlay">
+      <h1 id="end-title-text">BAŞARDIM!</h1>
+      <p id="end-subtitle"></p>
+      <button class="retro-btn" id="btn-restart-lose" style="display:none; pointer-events:auto; margin-top:18px; background:linear-gradient(180deg,#ef4444,#991b1b); border-color:#fecaca;">🔄 Tekrar Oyna</button>
+    </div>
+
+    <!-- Karakterin Başından Çıkan Retro Piksel Düşünce Balonu -->
+    <div id="thought-bubble" role="button" tabindex="0">
+      <p id="dialogue-text"></p>
+      <div class="bubble-footer">
+        <span id="bubble-btn-label">Devam etmek için tıkla</span>
+        <span class="bubble-arrow">▼</span>
+      </div>
+    </div>
+
+    <!-- Seviye Atlama Geçiş Bandı -->
+    <div id="level-banner">
+      <h2 id="banner-title">SEVİYE ATLADIN!</h2>
+      <p id="banner-desc">Yeni Zindan Temasına Geçiliyor...</p>
+    </div>
+
+    <!-- Alt Panel: Başlat Butonu ve Soru Kutusu -->
+    <section id="bottom-ui">
+      <div id="start-btn-container">
+        <button class="btn-start-clean" id="btn-start-game">▶ BAŞLAT</button>
+      </div>
+      <div id="question-panel">
+        <p id="question-text"></p>
+        <div class="options-grid" id="options-grid"></div>
+      </div>
+    </section>
+
+    <!-- İpucu Penceresi -->
+    <div id="hint-modal">
+      <div class="parchment-card">
+        <h3 id="hint-modal-title">📜 HADİS-İ ŞERİF İPUCU</h3>
+        <p id="hint-text"></p>
+        <button class="retro-btn" id="btn-close-hint" style="background: linear-gradient(180deg, #b45309, #78350f); border-color:#fef3c7;">Anladım, Soruya Dön</button>
+      </div>
+    </div>
+
+    <!-- Duraklatma (Pause) Penceresi -->
+    <div id="pause-modal">
+      <div class="pause-card">
+        <h3>⏸ OYUN DURDURULDU</h3>
+        <p>Süre ve müzik duraklatıldı. Hazır olduğunda kaldığın yerden devam edebilirsin.</p>
+        <div class="pause-actions">
+          <button class="retro-btn" id="btn-resume-game" style="background: linear-gradient(180deg, #16a34a, #15803d); border-color:#bbf7d0;">▶ Devam Et</button>
+          <button class="retro-btn" id="btn-restart-pause" style="background: linear-gradient(180deg, #dc2626, #991b1b); border-color:#fecaca;">🔄 Baştan Başla</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    /*************************************************************************
+     * 1. KOLAY DÜZENLENEBİLİR DİYALOG BOŞLUKLARI VE MÜZİK YAPILANDIRMASI
+     *************************************************************************/
+    const CUSTOM_MUSIC_URL = ""; // İsterseniz kendi MP3/WAV URL'nizi buraya yazabilirsiniz.
+
+    const DIALOGUES = {
+      welcome: [
+        "Selamün aleyküm Müslüman, hoş geldin.",
+        "Ben Yavuz Selim. Bugün benim engelleri aşmam için senin soruları çözmen gerekiyor.",
+        "Hazırsan başlayalım."
+      ],
+      correct: [
+        "Maşallah Müslüman, çok iyi gidiyorsun. Haydi devam edelim.",
+        "Tebrik ediyorum Müslüman. Allah sabredenlerle beraberdir. (Bakara, 153) Haydi devam edelim.",
+        "Allah'ın yardımıyla bu zorlu aşamayı da geride bıraktın. Tebrikler Müslüman.",
+        "Maşallah Müslüman! Zorlukla beraber elbette bir kolaylık vardır. (İnşirah, 5) Haydi sıradaki bölüme!",
+        "Tebrikler Müslüman! İnsan için ancak çalıştığının karşılığı vardır. (Necm, 39) Emeğinin ödülünü aldın, devam edelim.",
+        "Allah'ın izniyle bu engeli de aştın Müslüman! Şüphesiz Allah, işini en güzel şekilde yapanları sever. (Bakara, 195) Yola devam!",
+        "Çok iyi gidiyorsun Müslüman! Amellerin Allah'a en sevimli olanı, devamlı olanıdır. (Hadis-i Şerif) Azminle kazandın, haydi devam!",
+        "Tebrikler Müslüman! Sakin ve dikkatli hareket etmek Allah'tandır. (Hadis-i Şerif) Panik yapmadan zafere ulaştın, sonraki bölüme geçelim!",
+        "Elhamdülillah Müslüman! Azmettin, tevekkül ettin ve kazandın. Durmak yok, yola devam!",
+        "Tebrikler Müslüman! En uzun yolculuklar bile tek bir adımla başlar. Bu bölümü başarıyla geçtin, haydi devam edelim!",
+        "Maşallah Müslüman! Zirveye giden yol sabır taşlarıyla döşelidir. Sen de adım adım zirveye çıkıyorsun, yola devam!",
+        "Maşallah Müslüman! Sabrın sonu selamettir dediler, sen de sabrettin ve zafere ulaştın. Haydi devam edelim!",
+        "Çok güzel bir galibiyet Müslüman! Kim Allah için alçakgönüllü olursa, Allah onu yükseltir. (Hadis-i Şerif) Tevazunu koru, sıradaki bölümde daha iyisini yap!",
+        "Maşallah Müslüman! Akıllı kimse, nefsine hâkim olan ve geleceği için çalışandır. (Tirmizî) İleriyi düşünerek oynadın ve kazandın, yola devam!",
+        "Tebrik ediyorum Müslüman! Güneş her gün yeniden doğar; sen de her bölümde daha güçlü parlıyorsun. Haydi devam edelim!",
+        "Maşallah Müslüman! Bilmemek ayıp değil, öğrenmemek ayıp. İpuçlarını harika kullandın ve kazandın, haydi devam edelim!",
+        "Tebrik ediyorum Müslüman! Her gecenin bir sabahı, her zorluğun bir sonu vardır. Bu zorlu bölümü de geçtin, haydi devam edelim!",
+        "Harika gidiyorsun Müslüman! 'Sabır ve şükür, insanı kemâle (olgunluğa) erdirir.' (Yunus Emre) Sabrettin ve kazandın, haydi devam edelim!",
+        "Maşallah Müslüman! 'Sen yola çık, yol sana görünür.' (Mevlânâ) Cesaretle adım attın ve bölümü fethettin, sıradaki maceraya!"
+      ],
+      wrong: [
+        "Dikkatli ol Müslüman. Şunu unutma gayret bizden, tevfik Allah'tandır. Tekrar dene.",
+        "Müslüman, her yenilgi bir kayıp değildir. Tekrar dene.",
+        "Pes etme Müslüman. Allah sabredenlerle beraberdir.",
+        "Sefer bizden, zafer Allah'tandır. Tekrar dene Müslüman.",
+        "Mümin bir delikten iki defa sokulmaz. Haydi Müslüman tekrar dene.",
+        "Kaybetmek, nasıl kazanacağını öğrenmenin ilk adımıdır. Haydi Müslüman tekrar dene.",
+        "Ah Müslüman başaramadık, tekrar deneyelim.",
+        "Müslüman dersine çalıştın mı? Haydi tekrar dene.",
+        "Müslüman sana güveniyorum, tekrar dene.",
+        "Umutsuz durumlar yoktur, umutsuz insanlar vardır. Haydi tekrar dene Müslüman."
+      ],
+      lose: [
+        "Müslüman dersine çalışmadığını görüyorum. Çalışıp bir daha buluşalım. Allah'a emanet ol.",
+        "Müslüman aklın başka yerlerde. Namazını mı kılmadın?",
+        "Müslüman sanki bir eksiğin var. Bilmiyorsan bilenlere sorabilirsin.",
+        "Ah Müslüman kaybettik. Başa dönelim.",
+        "Müslüman kaybetmek de kazanmak da mümkün. Haydi tekrar dene."
+      ],
+      win: [
+        "Maşallah Müslüman! 'İnsan için ancak çalıştığının karşılığı vardır.' (Necm Suresi, 39) Sabrettin, çabaladın ve zirveye ulaştın. Bu büyük zafer senin hakkın! Rabbim hayatındaki bütün sınavlarda da yardımcın olsun. Tebrik ediyorum!",
+        "Tebrikler Müslüman! Mevlânâ'nın dediği gibi; 'Sen yola çık, yol sana görünür.' Sen de cesaretle yola çıktın, engelleri aştın ve büyük finali kazandın! Gerçek hayatta da yolun hep açık olsun!",
+        "Maşallah Müslüman! Bu zorlu yolculuğun sonuna alnının akıyla ulaştın. Sabrın, dikkatin ve gayretinle oyunu bitirdin. Rabbim zihnini ve yolunu her daim açık etsin!",
+        "Tebrik ediyorum Müslüman! Oyunu tamamladın ama öğrenme yolculuğun hiç bitmesin. 'İki günü birbirine eşit olan ziyandadır.' hadisini unutma; hayat oyununda da hep zirvede kal!",
+        "Maşallah Müslüman! Yunus Emre'nin dediği gibi; 'Sabır ve şükür, insanı olgunluğa erdirir.' Oyun boyunca sabrettin, şimdi şükür ve zafer vakti! Bütün bölümleri başarıyla tamamladın, tebrikler!"
+      ]
+    };
+
+    /*************************************************************************
+     * 2. SEVİYE YAPILANDIRMASI VE 40 SORULUK TAM HAVUZ (HADİS İPUÇLARIYLA)
+     *************************************************************************/
+    const LEVELS = [
+      { id: "kolay", name: "KOLAY", time: 15, themeName: "Kadim Kervansaray Mahzeni", bpm: 118 },
+      { id: "orta", name: "ORTA", time: 20, themeName: "Hikmet Kütüphanesi", bpm: 132 },
+      { id: "zor", name: "ZOR", time: 25, themeName: "Kızıl Kale Zindanı", bpm: 146 },
+      { id: "cokzor", name: "ÇOK ZOR", time: 30, themeName: "Altın Kubbeli Nur Salonu", bpm: 162 }
+    ];
+
+    const QUESTION_BANK = {
+      kolay: [
+        {
+          q: "İslam dininin iki temel kaynağı aşağıdakilerden hangisidir?",
+          options: ["Kur'an-ı Kerim ve Sünnet", "Tevrat ve İncil", "Kıssalar ve Ahlak", "İbadet ve Muamelat"],
+          answer: 0,
+          hintType: "hadis",
+          hint: "“Size iki şey bırakıyorum. Onlara sımsıkı sarılırsanız, yolunuzu şaşırmazsınız: Allah'ın Kitabı ve Peygamberinin sünneti.” (İmam Mâlik, Kader, 3)"
+        },
+        {
+          q: "Kur'an-ı Kerim toplam kaç yılda ve hangi dilde indirilmiştir?",
+          options: ["10 yılda – Türkçe", "23 yılda – Arapça", "40 yılda – İbranice", "13 yılda – Farsça"],
+          answer: 1,
+          hintType: "telmih",
+          hint: "Hz. Muhammed (s.a.v.) 40 yaşında peygamber olmuş ve 63 yaşında vefat etmiştir. İlahi kitaplar gönderildikleri toplumun diliyle indirilmiştir; Mekke ve Medine halkının konuştuğu dili ve aradaki yıl farkını düşün!"
+        },
+        {
+          q: "Kur'an-ı Kerim hangi sure ile başlar, hangi sure ile sona erer?",
+          options: ["Bakara – İhlas", "Yasin – Kevser", "Fâtiha – Nâs", "Alak – Felak"],
+          answer: 2,
+          hintType: "telmih",
+          hint: "Namazların her rekâtında ilk okuduğumuz ve 'açılış, başlangıç' anlamına gelen sure ile başlar; kötülüklerden Allah'a sığınmak için Felak suresinden hemen sonra okuduğumuz sure ile biter."
+        },
+        {
+          q: "Hz. Peygamber'in (s.a.v.) sözleri, uygulamaları ve sahabilerin davranışlarını onaylamasına ne ad verilir?",
+          options: ["Kıssa", "Sünnet", "Muamelat", "Furkan"],
+          answer: 1,
+          hintType: "hadis",
+          hint: "“Sözün en güzeli Allah'ın Kitabı'dır. Rehberliğin en güzeli ise Muhammed'in rehberliğidir.” (İbn Mâce, Sünnet, 7)"
+        },
+        {
+          q: "Kur'an-ı Kerim'in sözlük anlamları arasında aşağıdakilerden hangisi yer almaz?",
+          options: ["Okumak", "Toplamak", "Bir araya getirmek", "Gizlemek"],
+          answer: 3,
+          hintType: "telmih",
+          hint: "Kur'an, insanlara açıkça duyurulmak ve ayetleri bir araya getirilip tilavet edilmek için indirilmiştir. Şıklardan biri bu açık ve anlaşılır amaçla tamamen zıt bir anlam taşıyor."
+        },
+        {
+          q: "Aşağıdakilerden hangisi Kur'an-ı Kerim'in ana konularından biri değildir?",
+          options: ["İnanç", "İbadet", "Coğrafya", "Ahlak"],
+          answer: 2,
+          hintType: "telmih",
+          hint: "Kur'an-ı Kerim insanın Allah'la bağını, kulluk görevlerini ve güzel davranışlarını düzenleyen bir hidayet rehberidir; şıklardan biri ise yeryüzü şekillerini inceleyen bir okul dersidir."
+        },
+        {
+          q: "İslam inancının en temel esası aşağıdakilerden hangisidir?",
+          options: ["Allah'ın (c.c.) varlığına ve birliğine inanmak", "Çok mal biriktirmek", "Sadece geçmiş kavimleri bilmek", "Ticaret kurallarını ezberlemek"],
+          answer: 0,
+          hintType: "hadis",
+          hint: "“İman yetmiş küsur şubedir; en üstünü 'Lâ ilâhe illallah' (Allah'tan başka ilah yoktur) demektir.” (Müslim, Îmân, 58)"
+        },
+        {
+          q: "Kur'an-ı Kerim'de 'kalpleri iyileştiren, şifa veren' anlamında kullanılan isim hangisidir?",
+          options: ["en-Nur", "eş-Şifa", "ez-Zikir", "el-Hâdi"],
+          answer: 1,
+          hintType: "ayet",
+          hint: "“Ey insanlar! Size Rabbinizden bir öğüt, gönüllerdekine bir [...], müminler için bir hidayet ve rahmet gelmiştir.” (Yûnus suresi, 57. ayet)"
+        },
+        {
+          q: "Hz. Nuh'a (a.s.) inanmayan kavmi hangi büyük felaketle cezalandırılmıştır?",
+          options: ["Kuraklık", "Deprem", "Tufan (Nuh Tufanı)", "Çekirge istilası"],
+          answer: 2,
+          hintType: "ayet",
+          hint: "“Bizim gözetimimiz altında ve öğrettiğimiz şekilde gemiyi yap, haktan sapanlar için bana başvuruda bulunma! Onlar boğulacaklar!” (Hûd suresi, 37. ayet)"
+        },
+        {
+          q: "Hz. Nuh'un (a.s.) tufandan sonra gemisinin oturduğu dağın adı nedir?",
+          options: ["Nur Dağı", "Cudi Dağı", "Uhud Dağı", "Sina Dağı"],
+          answer: 1,
+          hintType: "ayet",
+          hint: "“Ey yeryüzü! Yut suyunu. Ey gök! Tut suyunu” denildi. Su çekildi, iş bitirildi. Gemi de [...] üzerine oturdu. (Hûd suresi, 44. ayet)"
+        }
+      ],
+      orta: [
+        {
+          q: "Kur'an-ı Kerim'in 'iyi ile kötüyü, doğru ile yanlışı, helal ile haramı birbirinden ayıran' anlamına gelen ismi hangisidir?",
+          options: ["el-Hâdi", "ez-Zikir", "el-Furkan", "en-Nur"],
+          answer: 2,
+          hintType: "ayet",
+          hint: "“Âlemlere bir uyarıcı olsun diye kuluna [...] indiren Allah'ın şanı yücedir.” (Furkân suresi, 1. ayet)"
+        },
+        {
+          q: "Kur'an-ı Kerim'de borç alıp verme, alışveriş, evlenme, boşanma, miras, suçlar ve cezalar gibi sosyal hayatı düzenleyen hükümlere ne ad verilir?",
+          options: ["Kıssa", "Muamelat", "İtikad", "Tebliğ"],
+          answer: 1,
+          hintType: "telmih",
+          hint: "Günlük hayatta kullandığımız 'muamele' (insanlar arası işlem ve ilişki) kelimesiyle aynı kökten gelir. İbadetlerin dışında kalan sosyal ve hukuki ilişkileri ifade eder."
+        },
+        {
+          q: "Kur'an-ı Kerim'de geçmiş peygamberler ve kavimlerle ilgili ibret verici olayların anlatıldığı bölümlere ne denir?",
+          options: ["Hadis", "Sünnet", "Kıssa", "Sure"],
+          answer: 2,
+          hintType: "ayet",
+          hint: "“Andolsun ki, onların [...] akıl sahipleri için ibret vardır...” (Yûsuf suresi, 111. ayet)"
+        },
+        {
+          q: "Aşağıdakilerden hangisi Kur'an-ı Kerim'in 'insanlara doğru yolu gösteren, rehberlik eden' anlamındaki ismidir?",
+          options: ["el-Hâdi", "eş-Şifa", "el-Furkan", "ez-Zikir"],
+          answer: 0,
+          hintType: "ayet",
+          hint: "“Ramazan ayı, insanlar için bir hidayet rehberi, doğru yolun ve hak ile batılı birbirinden ayırmanın apaçık delilleri olarak Kur'an'ın kendisinde indirildiği aydır...” (Bakara suresi, 185. ayet)"
+        },
+        {
+          q: "Kur'an-ı Kerim'de namazın farz olduğu bildirilmiş ancak kaç rekât ve nasıl kılınacağı detaylandırılmamıştır. Bu durum aşağıdakilerden hangisinin önemini doğrudan gösterir?",
+          options: ["Sünnetin Kur'an'ı açıklama görevinin", "Kıssaların tarihî değerinin", "Arapça bilmenin zorunluluğunun", "Yalnızca Mekke'de inen ayetlerin"],
+          answer: 0,
+          hintType: "hadis",
+          hint: "“Beni nasıl namaz kılarken görüyorsanız, siz de öylece namaz kılınız.” (Buhârî, Ezan, 18)"
+        },
+        {
+          q: "'Ben cinleri ve insanları, ancak bana kulluk etsinler diye yarattım.' (Zâriyât, 56) ayeti Kur'an'ın hangi ana konusuyla doğrudan ilgilidir?",
+          options: ["Muamelat", "İbadet", "Kıssalar", "Miras"],
+          answer: 1,
+          hintType: "ayet",
+          hint: "“Ben cinleri ve insanları, ancak bana kulluk etsinler diye yarattım.” (Zâriyât suresi, 56. ayet)"
+        },
+        {
+          q: "Hz. Âişe (r.a.), Hz. Peygamber'in (s.a.v.) ahlakını soran bir sahabiye hangi cevabı vermiştir?",
+          options: ["'Onun ahlakı Kur'an'dı.'", "'O sadece ibadet ederdi.'", "'Onun ahlakı sadece ticaretti.'", "'Bunu kimse bilemez.'"],
+          answer: 0,
+          hintType: "hadis",
+          hint: "Sa'd b. Hişâm, Hz. Âişe'den (r.a.) Resulullah'ın ahlakını anlatmasını istediğinde o, “Sen Kur'an okuyorsun değil mi?” diyerek karşılık vermiştir. (Müslim, Müsâfirîn, 139)"
+        },
+        {
+          q: "Kur'an-ı Kerim'de iyi, doğru ve güzel davranışlar hangi kavramla adlandırılır?",
+          options: ["Muamelat", "Salih amel", "Kıssa", "İtikad"],
+          answer: 1,
+          hintType: "ayet",
+          hint: "“...Şüphesiz iman edip [...] işleyen, namazı dosdoğru kılan ve zekâtı verenlerin mükâfatları Rableri katındadır.” (Bakara suresi, 277. ayet)"
+        },
+        {
+          q: "Aşağıdakilerden hangisi Hz. Nuh'un (a.s.) tevhide davet yöntemlerinden biridir?",
+          options: ["Sadece zenginleri davet etmesi", "Kavmini gece gündüz, bazen gizli bazen açıktan davet etmesi", "İlk tepkiden sonra davetten vazgeçmesi", "Kavminden ayrılıp başka bir ülkeye göç etmesi"],
+          answer: 1,
+          hintType: "ayet",
+          hint: "“Nuh: 'Ey Rabbim! Doğrusu ben kavmimi gece gündüz davet ettim... Sonra onlarla hem açıktan açığa hem de gizli gizli konuştum.' dedi.” (Nûh suresi, 5-9. ayetler)"
+        },
+        {
+          q: "'Doğrusu kitabı biz indirdik, onun koruyucusu elbette biziz.' (Hicr, 9) ayeti Kur'an-ı Kerim'in hangi özelliğini vurgulamaktadır?",
+          options: ["23 yılda indirilmesini", "Arapça olmasını", "Hiçbir harfinin değiştirilmeden korunacağını", "Kıssalar içermesini"],
+          answer: 2,
+          hintType: "ayet",
+          hint: "“Doğrusu kitabı biz indirdik, onun koruyucusu elbette biziz.” (Hicr suresi, 9. ayet)"
+        }
+      ],
+      zor: [
+        {
+          q: "Aşağıdakilerden hangisi Kur'an-ı Kerim'in isimlerinden biri olan 'ez-Zikir' kavramının anlamıdır?",
+          options: ["Her şeyi aydınlatan", "Düşündüren, hatırlatan", "Kalpleri iyileştiren", "Doğru yolu gösteren"],
+          answer: 1,
+          hintType: "telmih",
+          hint: "Allah'ı anmak ve unutmamak için yaptığımız 'zikir' ibadetini düşün. Bu isim de Kur'an'ın insana unuttuklarını yeniden akla getiren yönüne işaret eder."
+        },
+        {
+          q: "'Göklerde ve yerde olanların, güneş, ay, yıldızlar, dağlar, ağaçlar, hayvanların ve insanların birçoğunun Allah'a secde ettiklerini görmüyor musun?' (Hac, 18) ayetinden çıkarılabilecek temel yargı nedir?",
+          options: ["Sadece insanlar ibadetle sorumludur.", "Kâinattaki tüm varlıklar Allah'a ibadet etmektedir.", "İbadet yalnızca mescitlerde yapılır.", "İnsanlar diğer varlıklardan üstün değildir."],
+          answer: 1,
+          hintType: "ayet",
+          hint: "“Göklerde ve yerde olanların, güneş, ay, yıldızlar, dağlar, ağaçlar, hayvanların ve insanların birçoğunun Allah'a secde ettiklerini görmüyor musun?” (Hac suresi, 18. ayet)"
+        },
+        {
+          q: "'Ey inananlar! Zannın çoğundan sakının... Birbirinizin suçunu araştırmayın; kimse kimseyi çekiştirmesin...' (Hucurât, 12) ayeti Kur'an'ın hangi ana konusu kapsamında değerlendirilir?",
+          options: ["İnanç", "İbadet", "Ahlak", "Kıssalar"],
+          answer: 2,
+          hintType: "ayet",
+          hint: "“Ey inananlar! Zannın çoğundan sakının, zira zannın bir kısmı günahtır. Birbirinizin suçunu araştırmayın; kimse kimseyi çekiştirmesin...” (Hucurât suresi, 12. ayet)"
+        },
+        {
+          q: "Hz. Nuh (a.s.), inkârcılara karşı verdikleri mücadele ve sabırların büyüklüğünden dolayı Kur'an'da övülen beş büyük peygamber grubunun ilkidir. Bu gruba ne ad verilir?",
+          options: ["Ülü'l-azm", "Ashab-ı kiram", "Salih kullar", "Muhacirler"],
+          answer: 0,
+          hintType: "telmih",
+          hint: "Büyük zorluklar karşısında yılmadan kararlılık ve 'azim' gösteren peygamberler anlamındaki bir tamlamadır. Şıkların içinde 'azim' kelimesinin kökünü ara!"
+        },
+        {
+          q: "Hz. Nuh'un (a.s.) kavminin ileri gelenleri ona neden inanmamışlardır?",
+          options: ["Hz. Nuh'un mucize göstermemesi yüzünden", "Zenginliğe düşkünlükleri, kibirleri ve Hz. Nuh'a alt tabakadan fakirlerin uymasını küçümsemeleri yüzünden", "Hz. Nuh'un başka bir kabileden olması yüzünden", "Tufanın gerçekleşmeyeceğine kanıt bulmaları yüzünden"],
+          answer: 1,
+          hintType: "ayet",
+          hint: "“...Biz seni sadece bizim gibi bir insan olarak görüyoruz. Sana alt tabakamızdan başkasının uyduğunu da görmüyoruz...” (Hûd suresi, 27. ayet)"
+        },
+        {
+          q: "Aşağıdaki ayetlerden hangisi Kur'an'ın 'sosyal hayat (muamelat)' konusundaki ticaret ilkeleriyle doğrudan ilgilidir?",
+          options: ["'Biz insana anne babasına iyi davranmayı emrettik...' (Ahkâf, 15)", "'Ölçtüğünüzde ölçmeyi tam yapın, doğru terazi ile tartın...' (İsrâ, 35)", "'Hiçbir suçlu başkasının suçunu yüklenmez...' (En'âm, 164)", "'Kitaptan sana vahyolunanı oku, namazı da dosdoğru kıl...' (Ankebût, 45)"],
+          answer: 1,
+          hintType: "hadis",
+          hint: "“Bizi aldatan bizden değildir.” (Müslim, Îmân, 164)"
+        },
+        {
+          q: "Kur'an-ı Kerim'de zekât ve hac ibadetleri emredilmiştir; ancak hangi maldan ne kadar zekât verileceği veya haccın şartları ve kıyafetleri nasıl açıklığa kavuşmuştur?",
+          options: ["Geçmiş kavimlerin kıssalarıyla", "Hz. Peygamber'in (s.a.v.) sünnetiyle", "Sahabilerin kendi tercihleriyle", "Önceki ilahi kitaplarla"],
+          answer: 1,
+          hintType: "ayet",
+          hint: "“...İnsanlara, kendilerine indirileni açıklaman ve onların da (üzerinde) düşünmeleri için sana bu Kur'an'ı indirdik.” (Nahl suresi, 44. ayet)"
+        },
+        {
+          q: "Kur'an kıssalarının anlatılma amaçları arasında aşağıdakilerden hangisi yer almaz?",
+          options: ["Akıl sahipleri için ibret ve öğüt vermek", "Hz. Peygamber'in ve ilk Müslümanların kalbini pekiştirmek", "İnkârcıları uyarmak ve emirleri somutlaştırmak", "Sadece geçmişte kalan tarihî bir hikâye kitabı oluşturmak"],
+          answer: 3,
+          hintType: "ayet",
+          hint: "“Andolsun ki, onların kıssalarında akıl sahipleri için ibret vardır...” (Yûsuf suresi, 111. ayet)"
+        },
+        {
+          q: "Hz. Nuh'un (a.s.) kavminin ileri gelenleri, kendisine inanan yoksulları yanından kovmasını istediğinde Hz. Nuh'un tepkisi ne olmuştur?",
+          options: ["Onları bir süreliğine uzaklaştırmıştır.", "İman edenleri kovmayacağını söyleyip bu haksızlığa karşı çıkmıştır.", "Zenginlerin teklifini düşünmek için süre istemiştir.", "Kavmiyle tüm iletişimini kesmiştir."],
+          answer: 1,
+          hintType: "ayet",
+          hint: "“...(Siz istiyorsunuz diye) ben iman edenleri kovacak değilim; onlar (imanları sayesinde) Rablerine kavuşacaklardır...” (Hûd suresi, 29. ayet)"
+        },
+        {
+          q: "Kur'an-ı Kerim'in insanı düşünmeye ve aklını kullanmaya yöneltmesiyle ilgili olarak aşağıdakilerden hangisi doğrudur?",
+          options: ["Kur'an'da pek çok yerde 'Ey akıl sahipleri' diye seslenilir.", "Kur'an yalnızca duygulara hitap eder, aklı dışlar.", "Kâinattaki düzenin tesadüfen oluştuğunu söyler.", "Düşünmeyi sadece peygamberlere özgü kılar."],
+          answer: 0,
+          hintType: "ayet",
+          hint: "“...Belki artık düşünürsünüz.” (Mü'min suresi, 67. ayet)"
+        }
+      ],
+      cokzor: [
+        {
+          q: "'Allah'ı ve peygamberlerini inkâr eden, 'Bir kısmına inanır bir kısmını inkâr ederiz' diyenler, işte onlar gerçekten kâfir olanlardır...' (Nisâ, 150-151) ayeti iman esaslarının hangi özelliğini vurgular?",
+          options: ["İman esaslarının bir bütün olduğunu ve ayrım yapılamayacağını", "Sadece son peygambere inanmanın yeterli olduğunu", "İbadetlerin imandan bağımsız olduğunu", "Ahiret inancının diğer esaslardan ayrı tutulduğunu"],
+          answer: 0,
+          hintType: "ayet",
+          hint: "“Allah'ı ve peygamberlerini inkâr eden, Allah'la peygamberleri arasını ayırmak isteyen, 'Bir kısmına inanır bir kısmını inkâr ederiz' diyenler, işte onlar gerçekten kâfir olanlardır...” (Nisâ suresi, 150-151. ayetler)"
+        },
+        {
+          q: "Hz. Nuh (a.s.), peygamberin zengin, gaybı bilen veya melek olması gerektiğini savunan inkârcılara Hûd suresi 31. ayette hangi cevabı vermiştir?",
+          options: ["'Allah'ın hazineleri benim yanımdadır, dilediğime veririm.'", "'Size Allah'ın hazineleri benim yanımdadır demiyorum, gaybı da bilmem, melek olduğumu da söylemiyorum.'", "'Ben yakında melek olarak geri döneceğim.'", "'Gaybı sadece kavmin ileri gelenleri bilebilir.'"],
+          answer: 1,
+          hintType: "ayet",
+          hint: "“Size, 'Allah'ın hazineleri benim yanımdadır' demiyorum, [...] da bilmem, [...] olduğumu da söylemiyorum...” (Hûd suresi, 31. ayet)"
+        },
+        {
+          q: "'İnsanlara, kendilerine indirileni açıklaman ve onların da (üzerinde) düşünmeleri için sana bu Kur'an'ı indirdik.' (Nahl, 44) ayeti Hz. Peygamber'in (s.a.v.) hangi iki yönünü birlikte ortaya koymaktadır?",
+          options: ["Sadece tebliğ etmesi ve savaşlara katılması", "Kur'an'ı açıklama (tebyin) görevi ve insanların ayetler üzerinde tefekkür etmesine rehberlik etmesi", "Kur'an'ı ezberlemesi ve yazıya geçirmesi", "Yalnızca ahlaki kuralları belirlemesi"],
+          answer: 1,
+          hintType: "ayet",
+          hint: "“...İnsanlara, kendilerine indirileni açıklaman ve onların da (üzerinde) düşünmeleri için sana bu Kur'an'ı indirdik.” (Nahl suresi, 44. ayet)"
+        },
+        {
+          q: "Aşağıdaki eşleştirmelerden hangisi Kur'an-ı Kerim'in isimleri ve anlamları bakımından yanlıştır?",
+          options: ["en-Nur – Her şeyi aydınlatan", "el-Hâdi – Doğru yolu gösteren, rehberlik eden", "el-Furkan – Kalpleri iyileştiren, şifa veren", "ez-Zikir – Düşündüren, hatırlatan"],
+          answer: 2,
+          hintType: "telmih",
+          hint: "Arapça kelimelerin Türkçe karşılıklarını düşün: 'Nur' ışık, 'Zikir' hatırlatma, 'Hâdi' hidayet ve yol göstericiliktir. Peki 'fark' kelimesiyle aynı kökten gelen isim, kalplere şifa vermekle mi ilgilidir?"
+        },
+        {
+          q: "Hz. Nuh (a.s.) en sonunda kavmini toplanıp kesin bir karara varmaya ve kendisine mühlet vermeden yapacaklarını yapmaya çağırmıştır (Yûnus, 71). Bu çağrının temel sebebi nedir?",
+          options: ["Kavmiyle fiziksel bir savaşa girmek istemesi", "Daha sonra içlerinden birinin 'Aslında ben iman edecektim.' diyerek başkasına suç atmasını engellemek", "Gemiyi yapması için onlardan yardım istemek", "İleri gelenlerin liderliğini kabul ettiğini göstermek"],
+          answer: 1,
+          hintType: "ayet",
+          hint: "“...Bilin ki ben yalnız Allah'a dayanıp güveniyorum; siz de ortaklarınızı toplayıp ne yapacağınızı kararlaştırın... ve bana mühlet de vermeden yapacağınızı yapın.” (Yûnus suresi, 71. ayet)"
+        },
+        {
+          q: "'(Ey Muhammed!) Peygamberlerin haberlerinden, kendileriyle senin kalbini pekiştirdiğimiz her bir haberi sana aktarıyoruz. Bunlarda sana hak, mü'minlere de bir öğüt ve hatırlatma gelmiştir.' (Hûd, 120) ayetinde kıssaların hangi işlevine doğrudan değinilmemiştir?",
+          options: ["Hz. Peygamber'in kalbini pekiştirmesi", "Mü'minlere öğüt ve hatırlatma olması", "Hakikati (hakkı) bildirmesi", "Hukuki miras kurallarını belirlemesi"],
+          answer: 3,
+          hintType: "ayet",
+          hint: "“(Ey Muhammed!) Peygamberlerin haberlerinden, kendileriyle senin kalbini pekiştirdiğimiz her bir haberi sana aktarıyoruz. Bunlarda sana hak, mü'minlere de bir öğüt ve hatırlatma gelmiştir.” (Hûd suresi, 120. ayet)"
+        },
+        {
+          q: "Aşağıdaki ayetlerden hangisi Kur'an'ın 'gerçeği açıklayan (Mübîn)' olma özelliğine doğrudan işaret eder?",
+          options: ["'... Bunlar, gerçeği açıklayan Kitab'ın ayetleridir.' (Yûsuf, 1)", "'Doğrusu kitabı biz indirdik, onun koruyucusu elbette biziz.' (Hicr, 9)", "'Allah şüphesiz adaleti, iyilik yapmayı, yakınlara bakmayı emreder...' (Nahl, 90)", "'Ramazan ayı insanlar için bir hidayet rehberi...' (Bakara, 185)"],
+          answer: 0,
+          hintType: "ayet",
+          hint: "“...Bunlar, gerçeği açıklayan Kitab'ın ayetleridir.” (Yûsuf suresi, 1. ayet)"
+        },
+        {
+          q: "'Size iki şey bırakıyorum: Allah'ın Kitabı ve Peygamberinin sünneti.' hadisi ile 'Sözün en güzeli Allah'ın Kitabı'dır. Rehberliğin en güzeli ise Muhammed'in rehberliğidir.' hadisinin ortak ana fikri nedir?",
+          options: ["Kur'an ve sünnetin İslam'ın ayrılmaz iki temel kaynağı ve rehberi olduğu", "Sadece Kur'an'ı okumanın yeterli olduğu", "Sünnetin yalnızca ibadet alanıyla sınırlı olduğu", "İslam'ın sadece Mekke döneminde tamamlandığı"],
+          answer: 0,
+          hintType: "hadis",
+          hint: "“Sizin en hayırlınız Kur'an'ı öğrenen ve öğreteninizdir.” (Tirmizî, Fedâilü'l-Kur'an, 15)"
+        },
+        {
+          q: "Kur'an-ı Kerim'in terim tanımında yer alan 'okunması ve yaşanması ile ibadet edilen' ifadesi, Kur'an'ın hangi yönünü vurgular?",
+          options: ["Yalnızca güzel sesle okunması gereken bir eser olduğunu", "Hem tilavetinin (okunmasının) hem de hükümlerini hayata geçirmenin kulluk görevi olduğunu", "Sadece namazlarda okunması gerektiğini", "Yalnızca âlimler tarafından anlaşılabileceğini"],
+          answer: 1,
+          hintType: "telmih",
+          hint: "İfadedeki iki temel eyleme dikkat et: Biri dil ile seslendirmek, diğeri ise öğütlerini günlük davranışlara yansıtmak. Bu ikisini bir arada kapsayan seçeneği bul!"
+        },
+        {
+          q: "Aşağıdaki ifadelerden hangisi ünitede yer alan bilgilere göre yanlıştır?",
+          options: ["Kur'an-ı Kerim'de Hz. Nuh (a.s.) döneminde tapınılan bazı putların isimleri zikredilmiştir.", "İbadet yalnızca namaz, oruç, zekât ve hac ile sınırlıdır; güzel söz söylemek ibadet sayılmaz.", "Ahirete iman, hiçbir varlığın amaçsız ve boş yere yaratılmadığı sonucuna ulaştırır.", "Kur'an-ı Kerim'in hem Mekke'de hem de Medine'de indirilmiş ayetleri vardır."],
+          answer: 1,
+          hintType: "hadis",
+          hint: "“Her iyilik bir sadakadır.” (Buhârî, Edeb, 33)"
+        }
+      ]
+    };
+
+    /*************************************************************************
+     * 3. WEB AUDIO API - 8-BİT RETRO MÜZİK, TİK-TAK VE SES EFEKTLERİ
+     *************************************************************************/
+    class RetroAudio {
+      constructor() {
+        this.ctx = null;
+        this.muted = false;
+        this.bgmTimer = null;
+        this.step = 0;
+        this.bpm = 118;
+        this.isPlayingBGM = false;
+        this.customAudio = null;
+        if (CUSTOM_MUSIC_URL) this.loadCustomMusic(CUSTOM_MUSIC_URL);
+      }
+
+      init() {
+        if (!this.ctx) {
+          const AudioCtx = window.AudioContext || window.webkitAudioContext;
+          this.ctx = new AudioCtx();
+        }
+        if (this.ctx.state === "suspended") this.ctx.resume();
+      }
+
+      toggleMute() {
+        this.muted = !this.muted;
+        if (this.customAudio) this.customAudio.muted = this.muted;
+        return this.muted;
+      }
+
+      loadCustomMusic(url) {
+        if (this.customAudio) this.customAudio.pause();
+        this.customAudio = new Audio(url);
+        this.customAudio.loop = true;
+        this.customAudio.volume = 0.45;
+        this.customAudio.muted = this.muted;
+        if (this.isPlayingBGM) {
+          this.stopSynthBGM();
+          this.customAudio.play().catch(() => {});
+        }
+      }
+
+      playTone(freq, duration, type = "square", volume = 0.07, delay = 0) {
+        if (this.muted || !this.ctx) return;
+        const now = this.ctx.currentTime + delay;
+        const osc = this.ctx.createOscillator();
+        const gain = this.ctx.createGain();
+        osc.type = type;
+        osc.frequency.setValueAtTime(freq, now);
+        gain.gain.setValueAtTime(volume, now);
+        gain.gain.exponentialRampToValueAtTime(0.001, now + duration);
+        osc.connect(gain);
+        gain.connect(this.ctx.destination);
+        osc.start(now);
+        osc.stop(now + duration);
+      }
+
+      startBGM(bpm = 118) {
+        this.init();
+        this.bpm = bpm;
+        this.isPlayingBGM = true;
+        if (this.customAudio) {
+          this.stopSynthBGM();
+          this.customAudio.play().catch(() => {});
+          return;
+        }
+        this.stopSynthBGM();
+        const melody = [
+          220, 261.63, 329.63, 261.63, 293.66, 329.63, 392.00, 329.63,
+          220, 261.63, 329.63, 440.00, 392.00, 329.63, 293.66, 246.94
+        ];
+        const bass = [110, 110, 130.81, 130.81, 146.83, 146.83, 164.81, 164.81];
+
+        const tick = () => {
+          if (!this.isPlayingBGM) return;
+          const note = melody[this.step % melody.length];
+          const bNote = bass[Math.floor(this.step / 2) % bass.length];
+          if (!this.muted) {
+            this.playTone(note, 0.13, "square", 0.032);
+            if (this.step % 2 === 0) this.playTone(bNote, 0.2, "triangle", 0.05);
+          }
+          this.step++;
+          this.bgmTimer = setTimeout(tick, (60 / this.bpm / 2) * 1000);
+        };
+        tick();
+      }
+
+      stopSynthBGM() {
+        if (this.bgmTimer) {
+          clearTimeout(this.bgmTimer);
+          this.bgmTimer = null;
+        }
+      }
+
+      stopAllBGM() {
+        this.isPlayingBGM = false;
+        this.stopSynthBGM();
+        if (this.customAudio) this.customAudio.pause();
+      }
+
+      pauseBGM() {
+        this.stopSynthBGM();
+        if (this.customAudio) this.customAudio.pause();
+      }
+
+      resumeBGM() {
+        if (!this.isPlayingBGM) return;
+        if (this.customAudio) {
+          this.customAudio.play().catch(() => {});
+        } else {
+          this.startBGM(this.bpm);
+        }
+      }
+
+      playTick(urgency = 0) {
+        this.init();
+        if (this.muted) return;
+        if (urgency === 0) {
+          this.playTone(700, 0.04, "sine", 0.03);
+        } else if (urgency === 1) {
+          this.playTone(880, 0.06, "triangle", 0.06);
+        } else {
+          this.playTone(1080, 0.07, "sawtooth", 0.09);
+          this.playTone(540, 0.07, "square", 0.06, 0.09);
+        }
+      }
+
+      playCorrect() {
+        this.init();
+        this.playTone(523.25, 0.1, "square", 0.09, 0);
+        this.playTone(659.25, 0.1, "square", 0.09, 0.09);
+        this.playTone(783.99, 0.18, "square", 0.1, 0.18);
+      }
+
+      playWrong() {
+        this.init();
+        this.playTone(220, 0.16, "sawtooth", 0.1, 0);
+        this.playTone(174.61, 0.26, "sawtooth", 0.1, 0.14);
+      }
+
+      playHint() {
+        this.init();
+        this.playTone(587.33, 0.08, "triangle", 0.08, 0);
+        this.playTone(880, 0.14, "triangle", 0.08, 0.08);
+      }
+
+      playLevelUp() {
+        this.init();
+        [523.25, 659.25, 783.99, 1046.5].forEach((f, i) => {
+          this.playTone(f, 0.14, "square", 0.09, i * 0.1);
+        });
+      }
+
+      playLose() {
+        this.init();
+        [330, 293.66, 261.63, 196].forEach((f, i) => {
+          this.playTone(f, 0.22, "sawtooth", 0.09, i * 0.18);
+        });
+      }
+
+      playFirework() {
+        this.init();
+        if (this.muted) return;
+        this.playTone(280 + Math.random() * 380, 0.09, "triangle", 0.04, 0);
+        this.playTone(720 + Math.random() * 480, 0.12, "sine", 0.03, 0.05);
+      }
+    }
+
+    const audio = new RetroAudio();
+
+    /*************************************************************************
+     * 4. OYUN DURUMU (STATE) VE DOM REFERANSLARI
+     *************************************************************************/
+    const state = {
+      scene: "intro", // intro | entering | playing | transition | lose | win
+      levelIndex: 0,
+      cellIndex: 0,
+      lives: 5,
+      selectedQuestions: [],
+      currentQuestion: null,
+      timeLeft: 15,
+      maxTime: 15,
+      timerInterval: null,
+      timerPaused: false,
+      gamePaused: false,
+      welcomeIndex: 0,
+      dialogueCallback: null,
+      typewriterTimer: null,
+      fullDialogueText: "",
+      isTyping: false,
+      locked: false,
+
+      // Karakter & Kamera
+      charX: 0.34,
+      charTargetX: 0.34,
+      charMood: "idle",
+      walkFrame: 0,
+      doorOpen: 0,
+      cameraOffset: 0,
+      targetCameraOffset: 0,
+      tickCount: 0,
+
+      // Atmosfer parçacıkları
+      particles: [],
+      rain: [],
+      fireworks: [],
+      confetti: []
+    };
+
+    const wrapper = document.getElementById("game-wrapper");
+    const canvas = document.getElementById("game-canvas");
+    const ctx = canvas.getContext("2d");
+
+    // 16-bit Piksel Sanatı için Offscreen Sanal Canvas (Yükseklik sabit 180px!)
+    const pCanvas = document.createElement("canvas");
+    const pCtx = pCanvas.getContext("2d");
+    let VW = 320, VH = 180;
+
+    const hud = document.getElementById("hud");
+    const heartsContainer = document.getElementById("hearts-container");
+    const levelBadge = document.getElementById("level-badge");
+    const timerBox = document.getElementById("timer-box");
+    const timerText = document.getElementById("timer-text");
+    const timerBarFill = document.getElementById("timer-bar-fill");
+    const startBtnContainer = document.getElementById("start-btn-container");
+    const btnStartGame = document.getElementById("btn-start-game");
+    const thoughtBubble = document.getElementById("thought-bubble");
+    const dialogueText = document.getElementById("dialogue-text");
+    const bubbleBtnLabel = document.getElementById("bubble-btn-label");
+    const questionPanel = document.getElementById("question-panel");
+    const questionText = document.getElementById("question-text");
+    const optionsGrid = document.getElementById("options-grid");
+    const hintModal = document.getElementById("hint-modal");
+    const hintModalTitle = document.getElementById("hint-modal-title");
+    const hintText = document.getElementById("hint-text");
+    const btnPrev = document.getElementById("btn-prev");
+    const btnPause = document.getElementById("btn-pause");
+    const pauseModal = document.getElementById("pause-modal");
+    const btnResumeGame = document.getElementById("btn-resume-game");
+    const btnRestartPause = document.getElementById("btn-restart-pause");
+    const btnHint = document.getElementById("btn-hint");
+    const btnCloseHint = document.getElementById("btn-close-hint");
+    const btnSound = document.getElementById("btn-sound");
+    const btnMusic = document.getElementById("btn-music");
+    const musicFileInput = document.getElementById("music-file-input");
+    const levelBanner = document.getElementById("level-banner");
+    const bannerTitle = document.getElementById("banner-title");
+    const bannerDesc = document.getElementById("banner-desc");
+    const endTitleOverlay = document.getElementById("end-title-overlay");
+    const endTitleText = document.getElementById("end-title-text");
+    const endSubtitle = document.getElementById("end-subtitle");
+    const btnRestartLose = document.getElementById("btn-restart-lose");
+
+    // Daha güçlü rastgelelik için kriptografik rastgele sayı üretici (desteklenmezse Math.random yedeği)
+    function secureRandom() {
+      try {
+        if (window.crypto && window.crypto.getRandomValues) {
+          const buf = new Uint32Array(1);
+          window.crypto.getRandomValues(buf);
+          return buf[0] / (0xffffffff + 1);
+        }
+      } catch (_) {}
+      return Math.random();
+    }
+
+    function shuffle(arr) {
+      const copy = [...arr];
+      for (let i = copy.length - 1; i > 0; i--) {
+        const j = Math.floor(secureRandom() * (i + 1));
+        [copy[i], copy[j]] = [copy[j], copy[i]];
+      }
+      return copy;
+    }
+
+    function pickRandom(arr) {
+      return arr[Math.floor(secureRandom() * arr.length)];
+    }
+
+    // Oyunlar ve sayfa yenilemeleri arasında aynı soruların tekrar etmemesi için torba (deck) sistemi
+    const DECK_STORAGE_KEY = "dkab8_unit5_question_decks_v1";
+    let memoryQuestionDecks = {};
+
+    function loadQuestionDecks() {
+      try {
+        const raw = localStorage.getItem(DECK_STORAGE_KEY);
+        if (raw) {
+          const parsed = JSON.parse(raw);
+          if (parsed && typeof parsed === "object") return parsed;
+        }
+      } catch (_) {}
+      return { ...memoryQuestionDecks };
+    }
+
+    function saveQuestionDecks(decks) {
+      memoryQuestionDecks = decks;
+      try {
+        localStorage.setItem(DECK_STORAGE_KEY, JSON.stringify(decks));
+      } catch (_) {}
+    }
+
+    function drawFiveUniqueQuestions(levelId, pool) {
+      const decks = loadQuestionDecks();
+      const total = pool.length;
+      const allIndices = Array.from({ length: total }, (_, i) => i);
+
+      // Geçerli bir torba yoksa 0..9 indekslerini karıştırıp yeni torba oluştur
+      let deck = Array.isArray(decks[levelId])
+        ? decks[levelId].filter(idx => Number.isInteger(idx) && idx >= 0 && idx < total)
+        : [];
+
+      const pickedIndices = [];
+      const need = Math.min(5, total);
+
+      // Önce torbada kalan sorulardan çek (önceki oyunda çıkmayanlar öncelikli olur)
+      while (pickedIndices.length < need && deck.length > 0) {
+        pickedIndices.push(deck.pop());
+      }
+
+      // Torba bittiyse kalan açığı, az önce seçilenler hariç yeni karıştırılmış torbadan tamamla
+      if (pickedIndices.length < need) {
+        const freshDeck = shuffle(allIndices.filter(idx => !pickedIndices.includes(idx)));
+        while (pickedIndices.length < need && freshDeck.length > 0) {
+          pickedIndices.push(freshDeck.pop());
+        }
+        deck = freshDeck;
+      }
+
+      // Torba tamamen boşaldıysa bir sonraki oyun için (az önce sorulanlar en altta kalacak şekilde) yeniden hazırla
+      if (deck.length === 0) {
+        const unseenFirst = shuffle(allIndices.filter(idx => !pickedIndices.includes(idx)));
+        const seenLater = shuffle([...pickedIndices]);
+        // pop() sondan çektiği için önce sorulacakları dizinin sonuna koyuyoruz
+        deck = [...seenLater, ...unseenFirst];
+      }
+
+      decks[levelId] = deck;
+      saveQuestionDecks(decks);
+
+      // Seçilen 5 sorunun kendi sırasını da her seferinde yeniden karıştır
+      return shuffle(pickedIndices).map(idx => pool[idx]);
+    }
+
+    function prepareQuestions() {
+      state.selectedQuestions = LEVELS.map(lvl => {
+        const picked = drawFiveUniqueQuestions(lvl.id, QUESTION_BANK[lvl.id]);
+        // Her 5 soruluk seviyede A(0), B(1), C(2), D(3) şıklarının tamamının dengeli dağılmasını garanti et
+        const targetAnswerIndices = shuffle([0, 1, 2, 3, Math.floor(secureRandom() * 4)]);
+
+        return picked.map((qObj, idx) => {
+          const correctText = qObj.options[qObj.answer];
+          const wrongOptions = shuffle(qObj.options.filter((_, i) => i !== qObj.answer));
+          const targetIdx = targetAnswerIndices[idx];
+
+          const newOptions = new Array(4);
+          newOptions[targetIdx] = correctText;
+
+          let wIdx = 0;
+          for (let i = 0; i < 4; i++) {
+            if (i !== targetIdx) {
+              newOptions[i] = wrongOptions[wIdx++];
+            }
+          }
+
+          return {
+            ...qObj,
+            options: newOptions,
+            answer: targetIdx
+          };
+        });
+      });
+    }
+
+    function initParticles() {
+      state.particles = Array.from({ length: 40 }, () => ({
+        x: Math.random() * 420,
+        y: Math.random() * 140,
+        vx: (Math.random() - 0.5) * 0.15,
+        vy: -0.06 - Math.random() * 0.14,
+        size: Math.random() > 0.7 ? 2 : 1,
+        phase: Math.random() * Math.PI * 2
+      }));
+      state.rain = Array.from({ length: 65 }, () => ({
+        x: Math.random() * 420,
+        y: Math.random() * 180,
+        vy: 2.2 + Math.random() * 1.4,
+        len: 4 + Math.random() * 5
+      }));
+    }
+    initParticles();
+
+    /*************************************************************************
+     * 5. HUD VE KARAKTERDEN ÇIKAN DÜŞÜNCE BALONU SİSTEMİ
+     *************************************************************************/
+    function renderHearts() {
+      heartsContainer.innerHTML = "";
+      for (let i = 0; i < 5; i++) {
+        const isLost = i >= state.lives;
+        const svg = document.createElementNS("http://www.w3.org/2000/svg", "svg");
+        svg.setAttribute("viewBox", "0 0 11 10");
+        svg.setAttribute("class", "pixel-heart" + (isLost ? " lost" : ""));
+        svg.innerHTML = `
+          <path d="M2 0h2v1h1v1h1V1h1V0h2v1h1v1h1v3h-1v1H9v1H8v1H7v1H6v1H5V9H4V8H3V7H2V6H1V5H0V2h1V1h1V0z" fill="#ef4444"/>
+          <rect x="2" y="2" width="2" height="1" fill="#fca5a5"/>
+        `;
+        heartsContainer.appendChild(svg);
+      }
+    }
+
+    function updateHUD() {
+      renderHearts();
+      const lvl = LEVELS[state.levelIndex];
+      levelBadge.textContent = `Seviye ${state.levelIndex + 1} (${lvl.name}) • Oda ${state.cellIndex + 1}/5`;
+      btnPrev.disabled = (state.levelIndex === 0 && state.cellIndex === 0);
+    }
+
+    function updateThoughtBubblePosition() {
+      if (thoughtBubble.style.display === "none") return;
+      const w = canvas.width;
+      const h = canvas.height;
+      const floorRatio = state.scene === "win" ? 0.72 : (state.scene === "intro" || state.scene === "entering" ? 0.74 : 0.56);
+      const scaleY = h / VH;
+      const heroScreenX = w * state.charX;
+      const heroHeadY = h * floorRatio - 34 * scaleY;
+
+      const bw = thoughtBubble.offsetWidth || 280;
+      const bh = thoughtBubble.offsetHeight || 85;
+      const margin = 14;
+      const clampedX = Math.max(bw / 2 + margin, Math.min(w - bw / 2 - margin, heroScreenX));
+      const clampedY = Math.max(bh + 66, heroHeadY - 12);
+
+      thoughtBubble.style.left = `${clampedX}px`;
+      thoughtBubble.style.top = `${clampedY}px`;
+
+      const tailOffsetPx = heroScreenX - (clampedX - bw / 2);
+      const tailPct = Math.max(15, Math.min(85, (tailOffsetPx / bw) * 100));
+      thoughtBubble.style.setProperty("--tail-x", `${tailPct}%`);
+    }
+
+    function showDialogue(text, onComplete, buttonLabel = "Devam etmek için tıkla") {
+      thoughtBubble.style.display = "block";
+      bubbleBtnLabel.textContent = buttonLabel;
+      state.fullDialogueText = text;
+      state.dialogueCallback = onComplete;
+      state.isTyping = true;
+      dialogueText.textContent = "";
+      updateThoughtBubblePosition();
+
+      if (state.typewriterTimer) clearInterval(state.typewriterTimer);
+      let idx = 0;
+      state.typewriterTimer = setInterval(() => {
+        idx++;
+        dialogueText.textContent = text.slice(0, idx);
+        updateThoughtBubblePosition();
+        if (idx >= text.length) {
+          clearInterval(state.typewriterTimer);
+          state.isTyping = false;
+        }
+      }, 20);
+    }
+
+    function advanceDialogue() {
+      if (thoughtBubble.style.display === "none") return;
+      if (state.isTyping) {
+        clearInterval(state.typewriterTimer);
+        dialogueText.textContent = state.fullDialogueText;
+        state.isTyping = false;
+        updateThoughtBubblePosition();
+        return;
+      }
+      thoughtBubble.style.display = "none";
+      const cb = state.dialogueCallback;
+      state.dialogueCallback = null;
+      if (cb) cb();
+    }
+
+    thoughtBubble.addEventListener("click", advanceDialogue);
+    window.addEventListener("keydown", (e) => {
+      if ((e.code === "Space" || e.code === "Enter") && thoughtBubble.style.display === "block") {
+        e.preventDefault();
+        advanceDialogue();
+      } else if (e.code === "Escape" && state.scene === "playing") {
+        if (hintModal.style.display === "flex") {
+          hintModal.style.display = "none";
+          state.timerPaused = false;
+        } else {
+          togglePause();
+        }
+      }
+    });
+
+    /*************************************************************************
+     * 6. OYUN AKIŞI (INTRO -> ZİNDAN -> SEVİYELER -> KAZANMA/KAYBETME)
+     *************************************************************************/
+    function startIntro() {
+      stopTimer();
+      state.scene = "intro";
+      state.lives = 5;
+      state.levelIndex = 0;
+      state.cellIndex = 0;
+      state.welcomeIndex = 0;
+      state.gamePaused = false;
+      state.timerPaused = false;
+      state.locked = false;
+      state.charX = 0.34;
+      state.charTargetX = 0.34;
+      state.charMood = "idle";
+      state.doorOpen = 0;
+      state.cameraOffset = 0;
+      state.targetCameraOffset = 0;
+
+      hud.style.display = "none";
+      questionPanel.style.display = "none";
+      startBtnContainer.style.display = "none";
+      endTitleOverlay.style.display = "none";
+      btnRestartLose.style.display = "none";
+      pauseModal.style.display = "none";
+      hintModal.style.display = "none";
+      audio.stopAllBGM();
+
+      showNextWelcome();
+    }
+
+    function showNextWelcome() {
+      if (state.welcomeIndex < DIALOGUES.welcome.length) {
+        const msg = DIALOGUES.welcome[state.welcomeIndex];
+        state.welcomeIndex++;
+        showDialogue(msg, showNextWelcome, "İleri");
+      } else {
+        startBtnContainer.style.display = "block";
+      }
+    }
+
+    btnStartGame.addEventListener("click", () => {
+      audio.init();
+      startBtnContainer.style.display = "none";
+      prepareQuestions();
+      state.scene = "entering";
+      state.charMood = "walk";
+      state.charTargetX = 0.78;
+      audio.startBGM(LEVELS[0].bpm);
+
+      setTimeout(() => {
+        enterDungeonCell();
+      }, 1450);
+    });
+
+    function enterDungeonCell() {
+      state.scene = "playing";
+      state.locked = false;
+      state.doorOpen = 0;
+      state.charX = 0.22;
+      state.charTargetX = 0.22;
+      state.charMood = "idle";
+      state.targetCameraOffset = state.cellIndex * 28;
+
+      hud.style.display = "flex";
+      updateHUD();
+      loadCurrentQuestion();
+    }
+
+    function loadCurrentQuestion() {
+      const lvl = LEVELS[state.levelIndex];
+      const qObj = state.selectedQuestions[state.levelIndex][state.cellIndex];
+      state.currentQuestion = qObj;
+
+      questionPanel.style.display = "block";
+      questionText.textContent = `Oda ${state.cellIndex + 1}/5: ${qObj.q}`;
+      optionsGrid.innerHTML = "";
+
+      const letters = ["A", "B", "C", "D"];
+      qObj.options.forEach((opt, i) => {
+        const btn = document.createElement("button");
+        btn.className = "option-btn";
+        btn.innerHTML = `<span class="option-letter">${letters[i]}</span><span>${opt}</span>`;
+        btn.addEventListener("click", () => handleAnswer(i, btn));
+        optionsGrid.appendChild(btn);
+      });
+
+      startTimer(lvl.time);
+    }
+
+    function startTimer(seconds) {
+      stopTimer();
+      state.maxTime = seconds;
+      state.timeLeft = seconds;
+      state.timerPaused = false;
+      updateTimerUI();
+
+      state.timerInterval = setInterval(() => {
+        if (state.timerPaused || state.scene !== "playing") return;
+        state.timeLeft--;
+        updateTimerUI();
+
+        const ratio = state.timeLeft / state.maxTime;
+        if (state.timeLeft <= 5 && state.timeLeft > 0) {
+          audio.playTick(2);
+        } else if (ratio <= 0.4 && state.timeLeft > 0) {
+          audio.playTick(1);
+        } else if (state.timeLeft > 0) {
+          audio.playTick(0);
+        }
+
+        if (state.timeLeft <= 0) {
+          stopTimer();
+          handleWrongOrTimeout();
+        }
+      }, 1000);
+    }
+
+    function stopTimer() {
+      if (state.timerInterval) {
+        clearInterval(state.timerInterval);
+        state.timerInterval = null;
+      }
+    }
+
+    function updateTimerUI() {
+      const pct = Math.max(0, (state.timeLeft / state.maxTime) * 100);
+      timerText.textContent = `${state.timeLeft} sn`;
+      timerBarFill.style.width = `${pct}%`;
+      if (state.timeLeft <= 5 || pct <= 35) {
+        timerBox.classList.add("timer-urgent");
+      } else {
+        timerBox.classList.remove("timer-urgent");
+      }
+    }
+
+    function handleAnswer(selectedIndex, btnElement) {
+      if (state.locked) return;
+      state.locked = true;
+      stopTimer();
+
+      const buttons = optionsGrid.querySelectorAll(".option-btn");
+      buttons.forEach(b => (b.disabled = true));
+
+      if (selectedIndex === state.currentQuestion.answer) {
+        btnElement.classList.add("correct");
+        audio.playCorrect();
+        state.charMood = "happy";
+        state.doorOpen = 1;
+
+        setTimeout(() => {
+          questionPanel.style.display = "none";
+          showDialogue(pickRandom(DIALOGUES.correct), () => {
+            proceedToNextCell();
+          }, "Sonraki Odaya Geç");
+        }, 600);
+      } else {
+        btnElement.classList.add("wrong");
+        handleWrongOrTimeout();
+      }
+    }
+
+    function handleWrongOrTimeout() {
+      state.locked = true;
+      audio.playWrong();
+      state.lives--;
+      renderHearts();
+      state.charMood = "sad";
+
+      wrapper.classList.remove("shake");
+      void wrapper.offsetWidth;
+      wrapper.classList.add("shake");
+
+      setTimeout(() => {
+        questionPanel.style.display = "none";
+        if (state.lives <= 0) {
+          triggerLose();
+        } else {
+          showDialogue(pickRandom(DIALOGUES.wrong), () => {
+            state.charMood = "idle";
+            state.locked = false;
+            loadCurrentQuestion();
+          }, "Tekrar Dene");
+        }
+      }, 600);
+    }
+
+    function proceedToNextCell() {
+      state.charMood = "walk";
+      state.charTargetX = 0.86;
+
+      setTimeout(() => {
+        state.cellIndex++;
+        if (state.cellIndex >= 5) {
+          state.cellIndex = 0;
+          state.levelIndex++;
+          if (state.levelIndex >= LEVELS.length) {
+            triggerWin();
+            return;
+          }
+          showLevelTransition();
+        } else {
+          enterDungeonCell();
+        }
+      }, 900);
+    }
+
+    function showLevelTransition() {
+      state.scene = "transition";
+      state.cameraOffset = 0;
+      state.targetCameraOffset = 0;
+      const lvl = LEVELS[state.levelIndex];
+      audio.playLevelUp();
+      audio.startBGM(lvl.bpm);
+
+      bannerTitle.textContent = `SEVİYE ${state.levelIndex + 1}: ${lvl.name}!`;
+      bannerDesc.textContent = `${lvl.themeName} • Süre: ${lvl.time} saniye`;
+      levelBanner.classList.add("show");
+
+      setTimeout(() => {
+        levelBanner.classList.remove("show");
+        enterDungeonCell();
+      }, 2200);
+    }
+
+    function triggerLose() {
+      stopTimer();
+      audio.stopAllBGM();
+      audio.playLose();
+      state.scene = "lose";
+      state.charX = 0.5;
+      state.charTargetX = 0.5;
+      state.charMood = "sad";
+      hud.style.display = "none";
+      questionPanel.style.display = "none";
+
+      endTitleOverlay.style.display = "block";
+      endTitleText.textContent = "BAŞARAMADIM";
+      endTitleText.className = "title-lose";
+      endSubtitle.textContent = "Tüm can hakların tükendi. Tekrar denemeye ne dersin?";
+      btnRestartLose.style.display = "none";
+
+      showDialogue(pickRandom(DIALOGUES.lose), () => {
+        startIntro();
+      }, "Tekrar Oyna");
+    }
+
+    btnRestartLose.addEventListener("click", () => startIntro());
+
+    function triggerWin() {
+      stopTimer();
+      audio.stopAllBGM();
+      audio.playLevelUp();
+      state.scene = "win";
+      state.charX = 0.5;
+      state.charTargetX = 0.5;
+      state.charMood = "happy";
+      hud.style.display = "none";
+      questionPanel.style.display = "none";
+
+      endTitleOverlay.style.display = "block";
+      btnRestartLose.style.display = "none";
+      endTitleText.textContent = "BAŞARDIM!";
+      endTitleText.className = "title-win";
+      endSubtitle.textContent = "Tüm 4 seviyeyi ve 20 odayı başarıyla tamamladın!";
+
+      state.confetti = Array.from({ length: 55 }, () => ({
+        x: Math.random() * VW,
+        y: Math.random() * -VH,
+        vx: (Math.random() - 0.5) * 0.6,
+        vy: 0.5 + Math.random() * 1.0,
+        color: pickRandom(["#fde047", "#4ade80", "#60a5fa", "#f472b6", "#fb923c", "#a78bfa"])
+      }));
+      state.fireworks = [];
+
+      showDialogue(pickRandom(DIALOGUES.win), () => {
+        startIntro();
+      }, "Yeniden Oyna");
+    }
+
+    // İpucu Modalı (Hadis / Ayet / Telmih durumuna göre dinamik başlık)
+    btnHint.addEventListener("click", () => {
+      if (!state.currentQuestion || state.scene !== "playing" || state.gamePaused) return;
+      audio.playHint();
+      state.timerPaused = true;
+
+      const type = state.currentQuestion.hintType;
+      if (type === "hadis") {
+        hintModalTitle.textContent = "📜 HADİS-İ ŞERİF İPUCU";
+      } else if (type === "ayet") {
+        hintModalTitle.textContent = "📖 AYET-İ KERİME İPUCU";
+      } else if (type === "telmih") {
+        hintModalTitle.textContent = "💡 DÜŞÜNDÜRÜCÜ İPUCU (TELMİH)";
+      } else {
+        hintModalTitle.textContent = "ℹ️ İPUCU BİLGİSİ";
+      }
+
+      hintText.textContent = state.currentQuestion.hint;
+      hintModal.style.display = "flex";
+    });
+
+    btnCloseHint.addEventListener("click", () => {
+      hintModal.style.display = "none";
+      if (!state.gamePaused) state.timerPaused = false;
+    });
+
+    // Bir Önceki Soruya Dönme
+    function goToPreviousQuestion() {
+      if (state.scene !== "playing" || state.gamePaused || state.locked) return;
+      if (state.levelIndex === 0 && state.cellIndex === 0) return;
+
+      stopTimer();
+      thoughtBubble.style.display = "none";
+      hintModal.style.display = "none";
+
+      let levelChanged = false;
+      if (state.cellIndex > 0) {
+        state.cellIndex--;
+      } else if (state.levelIndex > 0) {
+        state.levelIndex--;
+        state.cellIndex = 4;
+        levelChanged = true;
+      }
+
+      if (levelChanged) {
+        audio.startBGM(LEVELS[state.levelIndex].bpm);
+      }
+      enterDungeonCell();
+    }
+
+    btnPrev.addEventListener("click", goToPreviousQuestion);
+
+    // Oyunu Durdurma / Devam Ettirme (Pause)
+    function togglePause(forceState) {
+      if (state.scene !== "playing") return;
+      const nextPaused = typeof forceState === "boolean" ? forceState : !state.gamePaused;
+      state.gamePaused = nextPaused;
+
+      if (state.gamePaused) {
+        state.timerPaused = true;
+        audio.pauseBGM();
+        pauseModal.style.display = "flex";
+        btnPause.textContent = "▶ Devam";
+      } else {
+        pauseModal.style.display = "none";
+        btnPause.textContent = "⏸ Durdur";
+        if (hintModal.style.display !== "flex") {
+          state.timerPaused = false;
+        }
+        audio.resumeBGM();
+      }
+    }
+
+    btnPause.addEventListener("click", () => togglePause());
+    btnResumeGame.addEventListener("click", () => togglePause(false));
+    btnRestartPause.addEventListener("click", () => {
+      pauseModal.style.display = "none";
+      btnPause.textContent = "⏸ Durdur";
+      startIntro();
+    });
+
+    btnSound.addEventListener("click", () => {
+      const muted = audio.toggleMute();
+      btnSound.textContent = muted ? "🔇 Sessiz" : "🔊 Ses";
+    });
+
+    btnMusic.addEventListener("click", () => musicFileInput.click());
+
+    musicFileInput.addEventListener("change", (e) => {
+      const file = e.target.files[0];
+      if (file) {
+        audio.loadCustomMusic(URL.createObjectURL(file));
+        btnMusic.textContent = "🎵 Özel Müzik";
+      }
+    });
+
+    /*************************************************************************
+     * 7. 16-BİT PİKSEL SANATI ÇİZİM MOTORU (SANAL 180px PİKSEL ÇÖZÜNÜRLÜĞÜ)
+     *************************************************************************/
+    function resizeCanvas() {
+      const w = window.innerWidth || canvas.clientWidth || 800;
+      const h = window.innerHeight || canvas.clientHeight || 450;
+      canvas.width = Math.max(1, w);
+      canvas.height = Math.max(1, h);
+      ctx.imageSmoothingEnabled = false;
+
+      VH = 180;
+      const aspect = canvas.width / canvas.height;
+      const calcW = Math.round(VH * (Number.isFinite(aspect) && aspect > 0 ? aspect : 16 / 9));
+      VW = Number.isFinite(calcW) ? Math.max(240, calcW) : 320;
+      pCanvas.width = VW;
+      pCanvas.height = VH;
+      pCtx.imageSmoothingEnabled = false;
+      updateThoughtBubblePosition();
+    }
+    window.addEventListener("resize", resizeCanvas);
+    resizeCanvas();
+
+    // Yardımcı piksel çizim fonksiyonları
+    function px(x, y, w, h, color) {
+      pCtx.fillStyle = color;
+      pCtx.fillRect(Math.round(x), Math.round(y), Math.round(w), Math.round(h));
+    }
+
+    // Yumuşak sıcak/soğuk radyal ışık halesi (piksel atmosferi)
+    function drawGlow(x, y, r, color) {
+      if (!Number.isFinite(x) || !Number.isFinite(y) || !Number.isFinite(r) || r <= 1) return;
+      const g = pCtx.createRadialGradient(x, y, 1, x, y, r);
+      g.addColorStop(0, color);
+      g.addColorStop(1, "rgba(0,0,0,0)");
+      pCtx.fillStyle = g;
+      pCtx.fillRect(x - r, y - r, r * 2, r * 2);
+    }
+
+    // Yarı saydam ışık huzmesi (God Ray)
+    function drawGodRay(topX, topW, botX, botW, topY, botY, color) {
+      pCtx.save();
+      pCtx.fillStyle = color;
+      pCtx.beginPath();
+      pCtx.moveTo(topX, topY);
+      pCtx.lineTo(topX + topW, topY);
+      pCtx.lineTo(botX + botW, botY);
+      pCtx.lineTo(botX, botY);
+      pCtx.closePath();
+      pCtx.fill();
+      pCtx.restore();
+    }
+
+    // Dokulu 16-bit Taş Tuğla Duvarı
+    function drawTexturedWall(floorY, pal, camX) {
+      px(0, 0, VW, floorY, pal.mortar);
+      const bw = 20, bh = 10;
+      const shift = Math.floor(camX * 0.35);
+
+      for (let row = 0; row * bh < floorY; row++) {
+        const y = row * bh;
+        const rowOff = (row % 2) * (bw / 2);
+        for (let col = -2; col * bw < VW + bw * 2; col++) {
+          const x = col * bw + rowOff - (shift % bw);
+          const hash = Math.abs((col * 37 + row * 17) % 11);
+          const baseColor = hash < 3 ? pal.brickDark : (hash > 8 ? pal.brickLight : pal.brickMid);
+
+          // Ana tuğla
+          px(x + 1, y + 1, bw - 2, bh - 2, baseColor);
+          // Üst ışık kenarı
+          px(x + 1, y + 1, bw - 3, 1, pal.brickHighlight);
+          // Alt gölge kenarı
+          px(x + 1, y + bh - 2, bw - 2, 1, pal.brickShadow);
+          // Rastgele taş çatlağı veya çukur dokusu
+          if (hash === 2 || hash === 7) {
+            px(x + 5, y + 3, 2, 1, pal.mortar);
+            px(x + 6, y + 4, 1, 2, pal.mortar);
+          }
+        }
+      }
+
+      // Üst tavan gölgesi
+      const topGrad = pCtx.createLinearGradient(0, 0, 0, 26);
+      topGrad.addColorStop(0, "rgba(5, 6, 15, 0.72)");
+      topGrad.addColorStop(1, "rgba(5, 6, 15, 0)");
+      pCtx.fillStyle = topGrad;
+      pCtx.fillRect(0, 0, VW, 26);
+    }
+
+    // Dokulu Taş Zemin + Desenli Halı
+    function drawTexturedFloor(floorY, pal, camX, hasCarpet, carpetColor1, carpetColor2) {
+      px(0, floorY, VW, VH - floorY, pal.floorBase);
+      px(0, floorY, VW, 2, pal.floorTrim);
+      px(0, floorY + 2, VW, 1, pal.brickShadow);
+
+      const tw = 24, th = 12;
+      const shift = Math.floor(camX * 0.7);
+      for (let r = 0; r < 6; r++) {
+        const y = floorY + 3 + r * th;
+        const off = (r % 2) * 12;
+        for (let c = -2; c * tw < VW + tw * 2; c++) {
+          const x = c * tw + off - (shift % tw);
+          px(x, y, tw - 1, th - 1, (c + r) % 2 === 0 ? pal.floorTile1 : pal.floorTile2);
+          px(x, y, tw - 1, 1, pal.floorHighlight);
+        }
+      }
+
+      // Anadolu / Saray Desenli Halı
+      if (hasCarpet) {
+        const cy = floorY + 5;
+        px(16, cy, VW - 32, 11, carpetColor1);
+        px(18, cy + 1, VW - 36, 9, carpetColor2);
+        for (let hx = 24; hx < VW - 26; hx += 12) {
+          px(hx, cy + 4, 4, 3, "#fde68a");
+          px(hx + 1, cy + 5, 2, 1, carpetColor1);
+        }
+        // Püsküller
+        for (let py = cy + 1; py < cy + 10; py += 2) {
+          px(13, py, 3, 1, "#fef3c7");
+          px(VW - 16, py, 3, 1, "#fef3c7");
+        }
+      }
+    }
+
+    // Sivri Kemerli Taş Sütun & Tonoz
+    function drawArchPillar(x, floorY, mainCol, hiCol, shCol) {
+      px(x, 0, 12, floorY, mainCol);
+      px(x + 2, 0, 3, floorY, hiCol);
+      px(x + 9, 0, 3, floorY, shCol);
+      // Başlık ve kaide
+      px(x - 2, 12, 16, 4, hiCol);
+      px(x - 2, floorY - 5, 16, 5, mainCol);
+      px(x - 2, floorY - 5, 16, 1, hiCol);
+    }
+
+    // Duvar Meşalesi (Titreyen Alev + Sıcak Işık Halesi)
+    function drawWallTorch(x, y, flameCol = "#fb923c", glowCol = "rgba(251, 146, 60, 0.28)") {
+      const f = Math.sin(state.tickCount * 0.28 + x) * 1.4;
+      drawGlow(x + 2, y - 2, 26 + f, glowCol);
+      // Demir tutucu
+      px(x, y + 3, 4, 2, "#334155");
+      px(x + 1, y + 2, 2, 8, "#78350f");
+      // Alev katmanları
+      px(x, y - 3 - f * 0.4, 4, 5, flameCol);
+      px(x + 1, y - 5 - f * 0.6, 2, 4, "#fde047");
+      px(x + 1, y - 1, 2, 2, "#fffbeb");
+    }
+
+    // Zincirli Sarkan Pirinç Kandil / Avize
+    function drawChandelier(x, y, glowCol = "rgba(253, 224, 71, 0.26)") {
+      const sway = Math.sin(state.tickCount * 0.05 + x) * 1.2;
+      const cx = x + sway;
+      // Zincir
+      px(x, 0, 1, y, "#94a3b8");
+      // Pirinç gövde
+      px(cx - 10, y, 21, 2, "#b45309");
+      px(cx - 8, y + 2, 17, 2, "#facc15");
+      px(cx - 3, y + 4, 7, 2, "#b45309");
+      // 3 Mum
+      [-8, 0, 8].forEach(dx => {
+        px(cx + dx, y - 4, 2, 4, "#fef9c3");
+        px(cx + dx, y - 6, 2, 2, "#f97316");
+        px(cx + dx, y - 7, 1, 1, "#fef08a");
+      });
+      drawGlow(cx, y - 3, 30, glowCol);
+    }
+
+    // Ahşap Sandık (Damarlı ve Demir Şeritli)
+    function drawDetailedCrate(x, y, s = 18) {
+      px(x, y, s, s, "#451a03");
+      px(x + 1, y + 1, s - 2, s - 2, "#78350f");
+      px(x + 2, y + 2, s - 4, s - 4, "#92400e");
+      // Ahşap tahta çizgileri
+      for (let ty = y + 5; ty < y + s - 3; ty += 4) {
+        px(x + 2, ty, s - 4, 1, "#5c2708");
+      }
+      // Demir köşebentler
+      px(x + 1, y + 1, 3, 3, "#475569");
+      px(x + s - 4, y + 1, 3, 3, "#475569");
+      px(x + 1, y + s - 4, 3, 3, "#475569");
+      px(x + s - 4, y + s - 4, 3, 3, "#475569");
+    }
+
+    // Ahşap Fıçı
+    function drawBarrel(x, y) {
+      px(x + 2, y, 10, 16, "#5c2708");
+      px(x + 1, y + 2, 12, 12, "#78350f");
+      px(x + 3, y + 2, 3, 12, "#92400e");
+      px(x + 1, y + 4, 12, 2, "#334155");
+      px(x + 1, y + 11, 12, 2, "#334155");
+    }
+
+    // Toprak Amfora / Testi
+    function drawAmphora(x, y) {
+      px(x + 3, y, 4, 2, "#b45309");
+      px(x + 4, y + 2, 2, 3, "#9a3412");
+      px(x + 2, y + 5, 6, 7, "#c2410c");
+      px(x + 3, y + 6, 2, 4, "#ea580c");
+      px(x + 3, y + 12, 4, 2, "#7c2d12");
+    }
+
+    // Rengârenk Kitaplarla Dolu Maun Kitaplık
+    function drawDetailedBookshelf(x, y, w = 36, h = 54) {
+      px(x, y, w, h, "#271710");
+      px(x + 1, y + 1, w - 2, h - 2, "#452417");
+      px(x + 2, y + 2, w - 4, h - 4, "#1c100b");
+      const bookCols = ["#dc2626", "#2563eb", "#ca8a04", "#16a34a", "#9333ea", "#0d9488", "#ea580c"];
+      for (let r = 0; r < 4; r++) {
+        const ry = y + 4 + r * 12;
+        px(x + 2, ry + 9, w - 4, 2, "#5c301e");
+        for (let bx = x + 3; bx < x + w - 5; bx += 4) {
+          const bh = 7 + ((bx + r) % 3);
+          const col = bookCols[(bx * 3 + r * 5) % bookCols.length];
+          px(bx, ry + (9 - bh), 3, bh, col);
+          px(bx, ry + (9 - bh) + 1, 3, 1, "rgba(255,255,255,0.28)");
+        }
+      }
+    }
+
+    // Oymalı Rahle ve Açık El Yazması
+    function drawRahle(x, y) {
+      // X şeklinde ahşap ayak
+      px(x + 3, y + 8, 2, 8, "#78350f");
+      px(x + 11, y + 8, 2, 8, "#78350f");
+      px(x + 5, y + 10, 6, 2, "#92400e");
+      px(x + 2, y + 5, 12, 4, "#b45309");
+      // Açık el yazması sayfaları
+      px(x + 1, y + 3, 6, 3, "#fef3c7");
+      px(x + 9, y + 3, 6, 3, "#fef3c7");
+      px(x + 7, y + 4, 2, 2, "#d97706");
+      drawGlow(x + 8, y + 2, 18, "rgba(253, 224, 71, 0.25)");
+    }
+
+    // Vitray Sivri Kemerli Pencere
+    function drawStainedGlassWindow(x, y, w, h, mode = "moon") {
+      // Taş çerçeve
+      px(x - 2, y - 2, w + 4, h + 4, "#1e293b");
+      if (mode === "moon") {
+        px(x, y, w, h, "#0f172a");
+        px(x + 2, y + 2, w - 4, h - 4, "#1e3a8a");
+        // Ay
+        px(x + w - 8, y + 5, 4, 4, "#fef08a");
+      } else if (mode === "storm") {
+        px(x, y, w, h, "#1e1b4b");
+        px(x + 2, y + 2, w - 4, h - 4, "#3b0764");
+        px(x + 4, y + 5, 5, 5, "#fde68a"); // Dolunay
+      } else {
+        // Renkli Vitray (Nur Salonu)
+        const cols = ["#06b6d4", "#facc15", "#10b981", "#f43f5e", "#3b82f6"];
+        for (let wy = 0; wy < h; wy += 4) {
+          for (let wx = 0; wx < w; wx += 4) {
+            px(x + wx, y + wy, 4, 4, cols[((wx + wy) / 4) % cols.length]);
+          }
+        }
+      }
+      // Pencere parmaklık / kurşun hatları
+      px(x + Math.floor(w / 2), y, 1, h, "#0f172a");
+      px(x, y + Math.floor(h / 2), w, 1, "#0f172a");
+      px(x, y + Math.floor(h / 4), w, 1, "#0f172a");
+    }
+
+    // Alevli Demir Mangal
+    function drawBrazier(x, y, flameCol = "#ef4444") {
+      px(x + 2, y + 9, 2, 7, "#334155");
+      px(x + 10, y + 9, 2, 7, "#334155");
+      px(x, y + 5, 14, 5, "#1e293b");
+      px(x + 1, y + 6, 12, 2, "#475569");
+      const f = Math.sin(state.tickCount * 0.3 + x) * 1.5;
+      px(x + 2, y + 1 - f * 0.4, 10, 4, flameCol);
+      px(x + 4, y - 2 - f * 0.6, 6, 5, "#fb923c");
+      px(x + 5, y + 1, 4, 3, "#fef08a");
+      drawGlow(x + 7, y + 2, 28, "rgba(239, 68, 68, 0.3)");
+    }
+
+    // Sağdaki Oda Kapısı / Seviye Portalı
+    function drawRoomDoor(x, floorY, isOpen, accent, isPortal = false) {
+      const dw = 28, dh = 46;
+      const dy = floorY - dh;
+      // Taş kemer çerçeve
+      px(x - 4, dy - 4, dw + 8, dh + 4, "#1e293b");
+      px(x - 3, dy - 3, dw + 6, dh + 3, "#334155");
+
+      if (isOpen || isPortal) {
+        px(x, dy, dw, dh, "#05070e");
+        const pulse = 0.28 + Math.sin(state.tickCount * 0.1) * 0.1;
+        drawGlow(x + dw / 2, dy + dh / 2, 32, accent.replace("1)", `${pulse})`));
+        px(x + 3, dy + 3, dw - 6, dh - 3, accent.replace("1)", "0.32)"));
+        px(x + 7, dy + 7, dw - 14, dh - 7, "rgba(255,255,255,0.22)");
+      } else {
+        // Demir perçinli ağır ahşap kapı
+        px(x, dy, dw, dh, "#451a03");
+        px(x + 2, dy + 2, dw - 4, dh - 2, "#5c2708");
+        for (let bx = x + 6; bx < x + dw - 4; bx += 6) {
+          px(bx, dy + 2, 1, dh - 2, "#291002");
+        }
+        // Demir kuşaklar
+        px(x + 1, dy + 10, dw - 2, 3, "#334155");
+        px(x + 1, dy + 32, dw - 2, 3, "#334155");
+        // Altın kilit
+        px(x + dw - 7, dy + 22, 4, 5, "#facc15");
+      }
+    }
+
+    // 4 SEVİYE x 5 ODA = 20 FARKLI ZENGİN ZİNDAN SAHNESİ
+    function drawDungeonScene() {
+      const floorY = Math.round(VH * 0.56);
+      const t = state.levelIndex;
+      const room = state.cellIndex; // 0..4
+      const camX = state.cameraOffset;
+
+      const palettes = [
+        // 0: Kadim Kervansaray Mahzeni (Sıcak taş, ahşap, kehribar)
+        {
+          mortar: "#181311", brickDark: "#2d241f", brickMid: "#3d3028", brickLight: "#4c3b31",
+          brickHighlight: "#5e4a3d", brickShadow: "#211915",
+          floorBase: "#241d19", floorTrim: "#6b5444", floorTile1: "#362b24", floorTile2: "#2e241e", floorHighlight: "#4a3b32",
+          doorAccent: "rgba(52, 211, 153, 1)", particleCol: "#fde68a"
+        },
+        // 1: Hikmet Kütüphanesi (Gece mavisi, maun, sıcak mum ışığı)
+        {
+          mortar: "#0b1024", brickDark: "#151d3b", brickMid: "#1e2952", brickLight: "#283669",
+          brickHighlight: "#374985", brickShadow: "#0f152e",
+          floorBase: "#111827", floorTrim: "#6366f1", floorTile1: "#1e293b", floorTile2: "#172033", floorHighlight: "#334155",
+          doorAccent: "rgba(244, 63, 94, 1)", particleCol: "#bae6fd"
+        },
+        // 2: Kızıl Kale Zindanı (Bordo, obsidyen, kor kızılı)
+        {
+          mortar: "#12070a", brickDark: "#240d13", brickMid: "#33121a", brickLight: "#421722",
+          brickHighlight: "#59202e", brickShadow: "#1a090d",
+          floorBase: "#170b0e", floorTrim: "#991b1b", floorTile1: "#291217", floorTile2: "#210e12", floorHighlight: "#3f1d24",
+          doorAccent: "rgba(250, 204, 21, 1)", particleCol: "#fb923c"
+        },
+        // 3: Altın Kubbeli Nur Salonu (Turkuaz İznik çinisi, altın varak)
+        {
+          mortar: "#041c24", brickDark: "#083344", brickMid: "#0e485c", brickLight: "#155e75",
+          brickHighlight: "#22d3ee", brickShadow: "#062530",
+          floorBase: "#0a2e38", floorTrim: "#facc15", floorTile1: "#134e4a", floorTile2: "#0f3f3c", floorHighlight: "#2dd4bf",
+          doorAccent: "rgba(74, 222, 128, 1)", particleCol: "#fef08a"
+        }
+      ];
+
+      const pal = palettes[t] || palettes[0];
+      drawTexturedWall(floorY, pal, camX);
+
+      // Seviye 4 İznik Çini Şeridi
+      if (t === 3) {
+        px(0, floorY - 18, VW, 16, "#082f49");
+        px(0, floorY - 19, VW, 2, "#facc15");
+        for (let cx = 6; cx < VW; cx += 14) {
+          px(cx, floorY - 14, 6, 6, "#06b6d4");
+          px(cx + 2, floorY - 12, 2, 2, "#fef08a");
+        }
+      }
+
+      // Zemin + Halı
+      const carpetMap = [
+        [true, "#7f1d1d", "#b91c1c"],
+        [true, "#312e81", "#4338ca"],
+        [false, "", ""],
+        [true, "#991b1b", "#d97706"]
+      ];
+      drawTexturedFloor(floorY, pal, camX, carpetMap[t][0], carpetMap[t][1], carpetMap[t][2]);
+
+      // SEVİYE & ODA ÖZEL MİMARİ DEKORLARI (Oda 1→5 değişir)
+      const doorX = VW - 44;
+
+      if (t === 0) {
+        // Seviye 1: Kadim Kervansaray Mahzeni
+        drawArchPillar(14, floorY, "#4c3b31", "#6b5444", "#241b16");
+        drawArchPillar(Math.round(VW * 0.52), floorY, "#4c3b31", "#6b5444", "#241b16");
+        if (room === 0) {
+          drawWallTorch(46, floorY - 46);
+          drawWallTorch(VW - 76, floorY - 46);
+          drawDetailedCrate(34, floorY - 18, 18);
+        } else if (room === 1) {
+          drawBarrel(34, floorY - 16);
+          drawBarrel(48, floorY - 16);
+          drawDetailedCrate(Math.round(VW * 0.36), floorY - 20, 20);
+          drawDetailedCrate(Math.round(VW * 0.36) + 18, floorY - 14, 14);
+          drawWallTorch(Math.round(VW * 0.32), floorY - 48);
+        } else if (room === 2) {
+          drawStainedGlassWindow(Math.round(VW * 0.32), 20, 22, 34, "moon");
+          drawGodRay(Math.round(VW * 0.32), 22, Math.round(VW * 0.25), 42, 54, floorY, "rgba(254, 243, 199, 0.11)");
+          drawAmphora(Math.round(VW * 0.36), floorY - 14);
+          drawAmphora(Math.round(VW * 0.42), floorY - 14);
+          drawWallTorch(VW - 74, floorY - 46);
+        } else if (room === 3) {
+          // Duvar halısı + mangal
+          px(Math.round(VW * 0.28), 26, 26, 40, "#991b1b");
+          px(Math.round(VW * 0.28) + 3, 29, 20, 34, "#d97706");
+          px(Math.round(VW * 0.28) + 7, 35, 12, 22, "#7f1d1d");
+          drawBrazier(Math.round(VW * 0.62), floorY - 16, "#f97316");
+          drawWallTorch(42, floorY - 48);
+        } else {
+          drawBrazier(44, floorY - 16, "#10b981");
+          drawBrazier(doorX - 24, floorY - 16, "#10b981");
+          drawChandelier(Math.round(VW * 0.48), 26, "rgba(52, 211, 153, 0.25)");
+        }
+      } else if (t === 1) {
+        // Seviye 2: Hikmet Kütüphanesi
+        drawDetailedBookshelf(22, floorY - 54, 36, 54);
+        if (room === 0) {
+          drawStainedGlassWindow(Math.round(VW * 0.44), 18, 24, 38, "moon");
+          drawGodRay(Math.round(VW * 0.44), 24, Math.round(VW * 0.36), 48, 56, floorY, "rgba(147, 197, 253, 0.12)");
+          drawWallTorch(74, floorY - 46, "#fbbf24");
+        } else if (room === 1) {
+          drawDetailedBookshelf(Math.round(VW * 0.38), floorY - 54, 36, 54);
+          drawChandelier(Math.round(VW * 0.56), 24);
+        } else if (room === 2) {
+          drawRahle(Math.round(VW * 0.46), floorY - 16);
+          drawWallTorch(Math.round(VW * 0.34), floorY - 46, "#fbbf24");
+          drawWallTorch(Math.round(VW * 0.62), floorY - 46, "#fbbf24");
+        } else if (room === 3) {
+          // Göksel flama
+          px(Math.round(VW * 0.42), 20, 22, 42, "#312e81");
+          px(Math.round(VW * 0.42) + 2, 22, 18, 36, "#4338ca");
+          px(Math.round(VW * 0.42) + 8, 32, 6, 6, "#fde047");
+          drawChandelier(Math.round(VW * 0.62), 26);
+        } else {
+          drawDetailedBookshelf(Math.round(VW * 0.36), floorY - 54, 36, 54);
+          drawRahle(Math.round(VW * 0.60), floorY - 16);
+          drawChandelier(Math.round(VW * 0.50), 22, "rgba(244, 63, 94, 0.25)");
+        }
+      } else if (t === 2) {
+        // Seviye 3: Kızıl Kale Zindanı
+        drawArchPillar(16, floorY, "#291217", "#4a1d26", "#12070a");
+        drawArchPillar(Math.round(VW * 0.62), floorY, "#291217", "#4a1d26", "#12070a");
+        if (room === 0) {
+          drawBrazier(44, floorY - 16, "#ef4444");
+          drawBrazier(Math.round(VW * 0.52), floorY - 16, "#ef4444");
+        } else if (room === 1) {
+          drawWallTorch(52, floorY - 48, "#ef4444", "rgba(239,68,68,0.32)");
+          drawWallTorch(Math.round(VW * 0.46), floorY - 48, "#ef4444", "rgba(239,68,68,0.32)");
+          // Kor ızgarası
+          px(Math.round(VW * 0.36), floorY + 2, 26, 4, "#991b1b");
+          px(Math.round(VW * 0.38), floorY + 3, 22, 2, "#f97316");
+        } else if (room === 2) {
+          drawStainedGlassWindow(Math.round(VW * 0.36), 16, 26, 38, "storm");
+          drawGodRay(Math.round(VW * 0.36), 26, Math.round(VW * 0.30), 46, 54, floorY, "rgba(192, 132, 252, 0.12)");
+          drawBrazier(Math.round(VW * 0.52), floorY - 16, "#ef4444");
+        } else if (room === 3) {
+          drawChandelier(Math.round(VW * 0.38), 26, "rgba(239, 68, 68, 0.28)");
+          drawWallTorch(Math.round(VW * 0.54), floorY - 46, "#ef4444");
+        } else {
+          drawBrazier(46, floorY - 16, "#facc15");
+          drawBrazier(doorX - 24, floorY - 16, "#facc15");
+          drawChandelier(Math.round(VW * 0.45), 24, "rgba(250, 204, 21, 0.28)");
+        }
+      } else {
+        // Seviye 4: Altın Kubbeli Nur Salonu
+        drawArchPillar(16, floorY, "#b45309", "#facc15", "#78350f");
+        drawArchPillar(Math.round(VW * 0.58), floorY, "#b45309", "#facc15", "#78350f");
+        if (room === 0) {
+          drawChandelier(Math.round(VW * 0.38), 22);
+          drawWallTorch(48, floorY - 48, "#facc15");
+        } else if (room === 1) {
+          drawStainedGlassWindow(Math.round(VW * 0.34), 16, 26, 40, "stained");
+          drawGodRay(Math.round(VW * 0.34), 26, Math.round(VW * 0.26), 54, 56, floorY, "rgba(250, 204, 21, 0.14)");
+        } else if (room === 2) {
+          drawChandelier(Math.round(VW * 0.34), 22);
+          drawChandelier(Math.round(VW * 0.72), 22);
+        } else if (room === 3) {
+          drawRahle(Math.round(VW * 0.42), floorY - 16);
+          drawStainedGlassWindow(Math.round(VW * 0.38), 16, 24, 38, "stained");
+          drawGodRay(Math.round(VW * 0.38), 24, Math.round(VW * 0.34), 40, 54, floorY, "rgba(254, 240, 138, 0.16)");
+        } else {
+          drawChandelier(Math.round(VW * 0.40), 22, "rgba(74, 222, 128, 0.25)");
+          drawGodRay(doorX, 28, doorX - 28, 52, floorY - 46, floorY + 12, "rgba(254, 249, 195, 0.22)");
+        }
+      }
+
+      // Sağdaki Oda Kapısı / 5. Odada Seviye Portalı
+      drawRoomDoor(doorX, floorY, state.doorOpen > 0.5, pal.doorAccent, room === 4);
+
+      // Havada süzülen toz / kıvılcım / altın parçacıkları
+      state.particles.forEach(pt => {
+        pt.x += pt.vx;
+        pt.y += pt.vy;
+        if (pt.y < 8) { pt.y = floorY - 4; pt.x = Math.random() * VW; }
+        if (pt.x < 0) pt.x = VW;
+        if (pt.x > VW) pt.x = 0;
+        const alpha = 0.35 + Math.sin(state.tickCount * 0.08 + pt.phase) * 0.3;
+        pCtx.globalAlpha = Math.max(0.1, alpha);
+        px(pt.x, pt.y, pt.size, pt.size, pal.particleCol);
+        pCtx.globalAlpha = 1;
+      });
+
+      // Sinematik Vinyet
+      const vig = pCtx.createRadialGradient(VW / 2, VH / 2, VH * 0.35, VW / 2, VH / 2, VW * 0.7);
+      vig.addColorStop(0, "rgba(0,0,0,0)");
+      vig.addColorStop(1, "rgba(4,6,14,0.52)");
+      pCtx.fillStyle = vig;
+      pCtx.fillRect(0, 0, VW, VH);
+    }
+
+    // KARŞILAMA SAHNESİ (Alacakaranlık, Kubbe/Minare Silüeti, Kadim Taş Kapı)
+    function drawIntroScene() {
+      const floorY = Math.round(VH * 0.74);
+      // Alacakaranlık / Gün batımı gökyüzü
+      const sky = pCtx.createLinearGradient(0, 0, 0, floorY);
+      sky.addColorStop(0, "#0f172a");
+      sky.addColorStop(0.55, "#312e81");
+      sky.addColorStop(0.85, "#9a3412");
+      sky.addColorStop(1, "#f59e0b");
+      pCtx.fillStyle = sky;
+      pCtx.fillRect(0, 0, VW, floorY);
+
+      // Yıldızlar ve Hilal
+      for (let i = 0; i < 32; i++) {
+        const sx = (i * 53 + 11) % VW;
+        const sy = (i * 29 + 7) % Math.round(floorY * 0.55);
+        const tw = Math.sin(state.tickCount * 0.08 + i) > 0.2 ? 2 : 1;
+        px(sx, sy, tw, tw, "#fef9c3");
+      }
+      // Hilal Ay
+      px(34, 22, 8, 8, "#fef08a");
+      px(37, 21, 7, 7, "#1e1b4b");
+
+      // Uzak ufuk: Kubbe, Minare ve Selvi Silüetleri
+      const horY = floorY - 12;
+      px(0, horY, VW, 14, "#1e1b4b");
+      // Kubbe
+      px(52, horY - 14, 26, 14, "#171438");
+      px(56, horY - 20, 18, 6, "#171438");
+      px(64, horY - 25, 2, 5, "#fbbf24");
+      // Minareler
+      px(44, horY - 32, 4, 32, "#171438");
+      px(43, horY - 22, 6, 2, "#312e81");
+      px(82, horY - 32, 4, 32, "#171438");
+      px(81, horY - 22, 6, 2, "#312e81");
+      // Selvi ağaçları
+      [18, 28, 110, 122].forEach(tx => {
+        px(tx, horY - 18, 5, 18, "#0f172a");
+        px(tx + 1, horY - 24, 3, 6, "#0f172a");
+      });
+
+      // Taş Avlu Zemini
+      px(0, floorY, VW, VH - floorY, "#1e293b");
+      px(0, floorY, VW, 2, "#64748b");
+      for (let r = 0; r < 4; r++) {
+        for (let c = 0; c < VW; c += 22) {
+          px(c + (r % 2) * 11, floorY + 3 + r * 11, 20, 9, (c + r) % 2 === 0 ? "#334155" : "#273449");
+        }
+      }
+
+      // Sağda Kadim Taş Kemerli Zindan Girişi
+      const gx = Math.round(VW * 0.72);
+      px(gx - 12, floorY - 64, 56, 64, "#334155");
+      px(gx - 10, floorY - 62, 52, 62, "#475569");
+      drawRoomDoor(gx + 2, floorY, state.scene === "entering", "rgba(251, 191, 36, 1)", false);
+      drawWallTorch(gx - 8, floorY - 40, "#fb923c");
+      drawWallTorch(gx + 36, floorY - 40, "#fb923c");
+    }
+
+    // KAYBETME SAHNESİ (Loş Yağmurlu Taş Koridor)
+    function drawLoseScene() {
+      const floorY = Math.round(VH * 0.56);
+      const pal = {
+        mortar: "#090d16", brickDark: "#111827", brickMid: "#1e293b", brickLight: "#283548",
+        brickHighlight: "#334155", brickShadow: "#0b1120",
+        floorBase: "#0f172a", floorTrim: "#475569", floorTile1: "#1e293b", floorTile2: "#172033", floorHighlight: "#334155"
+      };
+      drawTexturedWall(floorY, pal, 0);
+      drawTexturedFloor(floorY, pal, 0, false, "", "");
+      drawStainedGlassWindow(Math.round(VW * 0.5 - 14), 22, 28, 40, "moon");
+      drawGodRay(Math.round(VW * 0.5 - 14), 28, Math.round(VW * 0.5 - 30), 60, 62, floorY, "rgba(148, 163, 184, 0.1)");
+
+      // Hafif piksel yağmur
+      pCtx.fillStyle = "rgba(148, 163, 184, 0.45)";
+      state.rain.forEach(r => {
+        r.y += r.vy;
+        r.x -= 0.4;
+        if (r.y > VH) { r.y = -6; r.x = Math.random() * (VW + 40); }
+        pCtx.fillRect(Math.round(r.x), Math.round(r.y), 1, r.len);
+      });
+    }
+
+    // KAZANMA SAHNESİ (Yemyeşil Güneşli Park + Süs Havuzu + Havai Fişekler)
+    function drawWinParkScene() {
+      const floorY = Math.round(VH * 0.72);
+      // Mavi güneşli gökyüzü
+      const sky = pCtx.createLinearGradient(0, 0, 0, floorY);
+      sky.addColorStop(0, "#0284c7");
+      sky.addColorStop(0.65, "#38bdf8");
+      sky.addColorStop(1, "#bae6fd");
+      pCtx.fillStyle = sky;
+      pCtx.fillRect(0, 0, VW, floorY);
+
+      // Güneş
+      drawGlow(VW - 36, 26, 36, "rgba(253, 224, 71, 0.45)");
+      px(VW - 44, 18, 16, 16, "#fde047");
+      px(VW - 42, 20, 12, 12, "#fef9c3");
+
+      // Bulutlar
+      const cs = (state.tickCount * 0.14) % (VW + 80);
+      px(cs - 40, 22, 28, 8, "#ffffff");
+      px(cs - 34, 18, 16, 5, "#ffffff");
+      px((cs + VW * 0.45) % (VW + 80) - 40, 34, 34, 9, "#f8fafc");
+
+      // Uzak yeşil tepeler
+      px(0, floorY - 12, VW, 12, "#15803d");
+      px(20, floorY - 18, 90, 8, "#16a34a");
+      px(VW - 120, floorY - 16, 110, 8, "#16a34a");
+
+      // Yemyeşil çimen ve taş patika
+      px(0, floorY, VW, VH - floorY, "#22c55e");
+      px(0, floorY, VW, 3, "#16a34a");
+      // Taş patika
+      px(Math.round(VW * 0.34), floorY + 2, Math.round(VW * 0.32), VH - floorY, "#d6d3d1");
+      for (let py = floorY + 5; py < VH; py += 9) {
+        px(Math.round(VW * 0.36), py, Math.round(VW * 0.28), 6, "#e7e5e4");
+      }
+
+      // Katmanlı 16-bit Piksel Ağaçlar
+      const drawParkTree = (tx) => {
+        px(tx + 8, floorY - 28, 8, 28, "#78350f");
+        px(tx + 10, floorY - 28, 3, 28, "#92400e");
+        px(tx - 4, floorY - 48, 32, 24, "#14532d");
+        px(tx - 1, floorY - 54, 26, 22, "#15803d");
+        px(tx + 3, floorY - 58, 18, 14, "#22c55e");
+        px(tx + 6, floorY - 56, 8, 6, "#4ade80");
+      };
+      drawParkTree(20);
+      drawParkTree(VW - 48);
+
+      // Park Bankı
+      const bx = Math.round(VW * 0.22);
+      px(bx, floorY - 12, 26, 4, "#92400e");
+      px(bx, floorY - 18, 26, 3, "#b45309");
+      px(bx + 2, floorY - 12, 2, 12, "#1e293b");
+      px(bx + 22, floorY - 12, 2, 12, "#1e293b");
+
+      // Süs Havuzu
+      const fx = Math.round(VW * 0.72);
+      px(fx, floorY - 6, 30, 6, "#94a3b8");
+      px(fx + 2, floorY - 8, 26, 3, "#38bdf8");
+      const jet = 6 + Math.sin(state.tickCount * 0.2) * 2;
+      px(fx + 14, floorY - 8 - jet, 2, jet, "#bae6fd");
+
+      // Rengârenk Çiçekler
+      const fCols = ["#f43f5e", "#facc15", "#a855f7", "#fb923c", "#ffffff"];
+      for (let i = 0; i < 18; i++) {
+        const cx = (i * 37 + 12) % VW;
+        const cy = floorY + 6 + ((i * 19) % 28);
+        if (cx > VW * 0.34 && cx < VW * 0.66) continue;
+        px(cx, cy, 3, 3, fCols[i % fCols.length]);
+      }
+
+      // Havai Fişekler
+      if (state.tickCount % 30 === 0) {
+        audio.playFirework();
+        const hfx = VW * (0.15 + Math.random() * 0.7);
+        const hfy = VH * (0.14 + Math.random() * 0.32);
+        const col = pickRandom(["#fde047", "#f43f5e", "#38bdf8", "#a855f7", "#fb923c", "#4ade80"]);
+        for (let p = 0; p < 20; p++) {
+          const ang = (Math.PI * 2 * p) / 20;
+          const spd = 0.6 + Math.random() * 1.1;
+          state.fireworks.push({
+            x: hfx, y: hfy,
+            vx: Math.cos(ang) * spd, vy: Math.sin(ang) * spd,
+            life: 42, color: col
+          });
+        }
+      }
+
+      state.fireworks = state.fireworks.filter(f => f.life > 0);
+      state.fireworks.forEach(f => {
+        f.x += f.vx; f.y += f.vy; f.vy += 0.015; f.life--;
+        pCtx.globalAlpha = f.life / 42;
+        px(f.x, f.y, 2, 2, f.color);
+        pCtx.globalAlpha = 1;
+      });
+
+      // Konfetiler
+      state.confetti.forEach(c => {
+        c.y += c.vy; c.x += c.vx;
+        if (c.y > VH) c.y = -4;
+        px(c.x, c.y, 2, 2, c.color);
+      });
+    }
+
+    // 16-BİT TAKKELİ KAHRAMAN ÇİZİMİ (Sanal Piksel Gridinde 16x22)
+    function drawPixelHero(cx, cy, mood, frame) {
+      let bobY = 0;
+      if (mood === "happy") bobY = -Math.abs(Math.sin(state.tickCount * 0.18)) * 6;
+      else if (mood === "idle") bobY = Math.sin(state.tickCount * 0.08) * 0.6;
+      else if (mood === "walk") bobY = -Math.abs(Math.sin(frame * Math.PI / 2)) * 1.6;
+
+      const ox = Math.round(cx - 8);
+      const oy = Math.round(cy - 21 + bobY);
+
+      // Zemin gölgesi
+      pCtx.fillStyle = "rgba(0,0,0,0.42)";
+      pCtx.fillRect(ox + 2, Math.round(cy - 1), 12, 2);
+
+      const walkCycle = [0, 1, 2, 1, 0, -1];
+      const step = mood === "walk" ? walkCycle[Math.floor(frame) % walkCycle.length] : 0;
+
+      const r = (x, y, w, h, c) => px(ox + x, oy + y, w, h, c);
+
+      // Siyah kontur (Kafa + Takke)
+      r(3, 0, 10, 1, "#111");
+      r(2, 1, 12, 10, "#111");
+
+      // Beyaz Örgü Desenli Takke
+      r(4, 1, 8, 3, "#f8fafc");
+      r(3, 2, 10, 2, "#f1f5f9");
+      for (let tx = 4; tx <= 11; tx += 2) {
+        r(tx, 2, 1, 1, "#cbd5e1");
+        r(tx - 1, 3, 1, 1, "#cbd5e1");
+      }
+
+      // Kızıl-Kahve Saçlar
+      r(3, 4, 10, 2, "#9a3412");
+      r(3, 5, 3, 4, "#9a3412");
+      r(4, 4, 2, 1, "#c2410c");
+      r(11, 4, 2, 2, "#7c2d12");
+
+      // Yüz
+      r(6, 5, 7, 5, "#f3b68c");
+      r(5, 6, 8, 4, "#f3b68c");
+      r(6, 9, 6, 1, "#e09c72");
+
+      // Mimikler
+      if (mood === "happy") {
+        r(7, 6, 2, 1, "#111");
+        r(10, 6, 2, 1, "#111");
+        r(8, 8, 3, 1, "#7c2d12");
+        r(7, 7, 1, 1, "#fb7185");
+        r(11, 7, 1, 1, "#fb7185");
+      } else if (mood === "sad") {
+        r(7, 7, 1, 2, "#111");
+        r(10, 7, 1, 2, "#111");
+        r(8, 9, 2, 1, "#7c2d12");
+        const tearY = 8 + (Math.floor(state.tickCount / 10) % 2);
+        r(6, tearY, 1, 1, "#38bdf8");
+      } else {
+        r(7, 6, 1, 2, "#111");
+        r(10, 6, 1, 2, "#111");
+      }
+
+      // Mavi Kazak
+      r(3, 10, 10, 6, "#111");
+      r(4, 11, 8, 4, "#2563eb");
+      r(5, 11, 6, 2, "#3b82f6");
+
+      // Kollar
+      if (mood === "happy") {
+        r(1, 8, 3, 4, "#111"); r(2, 9, 2, 2, "#2563eb"); r(2, 8, 2, 1, "#f3b68c");
+        r(12, 8, 3, 4, "#111"); r(12, 9, 2, 2, "#2563eb"); r(12, 8, 2, 1, "#f3b68c");
+      } else {
+        const armShift = mood === "walk" ? step : 0;
+        const drop = mood === "sad" ? 1 : 0;
+        r(2, 11 + drop - Math.max(0, armShift), 2, 4, "#111");
+        r(2, 12 + drop - Math.max(0, armShift), 2, 2, "#1d4ed8");
+        r(2, 14 + drop - Math.max(0, armShift), 2, 1, "#f3b68c");
+
+        r(12, 11 + drop + Math.max(0, armShift), 2, 4, "#111");
+        r(12, 12 + drop + Math.max(0, armShift), 2, 2, "#1d4ed8");
+        r(12, 14 + drop + Math.max(0, armShift), 2, 1, "#f3b68c");
+      }
+
+      // Kahverengi Pantolon & Ayakkabılar
+      const lX = 4 - step;
+      const rX = 9 + step;
+      r(lX, 15, 3, 5, "#111"); r(lX + 1, 15, 2, 3, "#78350f"); r(lX, 18, 3, 1, "#451a03");
+      r(rX, 15, 3, 5, "#111"); r(rX, 15, 2, 3, "#92400e"); r(rX, 18, 3, 1, "#451a03");
+    }
+
+    // Ana 60 FPS Oyun Döngüsü
+    function gameLoop() {
+      if (!state.gamePaused) {
+        state.tickCount++;
+      }
+      pCtx.clearRect(0, 0, VW, VH);
+
+      // Yumuşak kamera kaydırması
+      state.cameraOffset += (state.targetCameraOffset - state.cameraOffset) * 0.08;
+
+      if (state.scene === "intro" || state.scene === "entering") {
+        drawIntroScene();
+      } else if (state.scene === "win") {
+        drawWinParkScene();
+      } else if (state.scene === "lose") {
+        drawLoseScene();
+      } else {
+        drawDungeonScene();
+      }
+
+      // Karakteri hedefe yürüt
+      const dx = state.charTargetX - state.charX;
+      if (Math.abs(dx) > 0.004) {
+        state.charX += dx * 0.06;
+        state.walkFrame += 0.22;
+      }
+
+      const floorRatio = state.scene === "win" ? 0.72 : (state.scene === "intro" || state.scene === "entering" ? 0.74 : 0.56);
+      drawPixelHero(VW * state.charX, VH * floorRatio, state.charMood, state.walkFrame);
+
+      // Sanal piksel sahnesini ana ekrana keskin (pixelated) olarak yansıt
+      ctx.imageSmoothingEnabled = false;
+      ctx.clearRect(0, 0, canvas.width, canvas.height);
+      ctx.drawImage(pCanvas, 0, 0, canvas.width, canvas.height);
+
+      updateThoughtBubblePosition();
+      requestAnimationFrame(gameLoop);
+    }
+
+    window.onload = function () {
+      resizeCanvas();
+      startIntro();
+      gameLoop();
+    };
+  </script>
+</body>
+</html>
